@@ -1,0 +1,169 @@
+import { useRef } from "react";
+import portrait from "../assets/portrait/portrait.webp";
+import { navLinks, site } from "../data/site";
+import { anchors, gsap, SplitText, stage, useGSAP } from "../lib/scroll";
+import { tier } from "../lib/tier";
+
+const animated = tier !== "static";
+
+function ContactLink() {
+  return (
+    <a href="#contact" className="button-primary">
+      Contact Me
+    </a>
+  );
+}
+
+/**
+ * Hero and About share one screen. Scrolling keeps it pinned while the name
+ * breaks apart and re-forms as the portrait.
+ */
+export default function IntroSection() {
+  const root = useRef<HTMLDivElement>(null);
+
+  // Load-in: the particles gather into the name. The real heading stays in the
+  // page, invisible, and only shows if the canvas can't.
+  useGSAP(
+    () => {
+      if (!animated) return;
+      gsap.set("h1", { opacity: 0 });
+
+      const intro = gsap.fromTo(stage, { intro: 0 }, { intro: 1, duration: 1.8, ease: "power1.inOut", paused: true });
+      const fallback = gsap.delayedCall(2.5, () => gsap.to("h1", { opacity: 1, duration: 0.6 }));
+      const play = () => {
+        fallback.kill();
+        gsap.set("h1", { opacity: 0 });
+        intro.play();
+      };
+      if (stage.ready) play();
+      else stage.onReady.add(play);
+
+      const skip = () => intro.progress() < 1 && stage.ready && intro.progress(1);
+      const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+      events.forEach((e) => window.addEventListener(e, skip, { passive: true }));
+
+      return () => {
+        stage.onReady.delete(play);
+        events.forEach((e) => window.removeEventListener(e, skip));
+      };
+    },
+    { scope: root },
+  );
+
+  useGSAP(
+    () => {
+      if (!animated) return;
+      const timeline = gsap.timeline({
+        defaults: { ease: "none" },
+        scrollTrigger: {
+          trigger: root.current,
+          start: "top top",
+          end: "+=160%",
+          pin: true,
+          scrub: true,
+        },
+      });
+      timeline
+        .to(".hero-layer", { autoAlpha: 0, duration: 0.1 }, 0.02)
+        .fromTo(stage, { mix: 0 }, { mix: 1, duration: 0.66, immediateRender: false }, 0.05)
+        .fromTo(".about-title", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.12 }, 0.42)
+        .fromTo(".about-text", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 0.45)
+        .fromTo(".about-photo", { opacity: 0 }, { opacity: 1, duration: 0.14 }, 0.7)
+        .fromTo(stage, { opacity: 1 }, { opacity: 0, duration: 0.12, immediateRender: false }, 0.76)
+        .fromTo(".about-cta", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.08 }, 0.82)
+        // Hold the finished screen for a moment before releasing the pin.
+        .to({}, { duration: 0.1 }, 0.9);
+
+      const st = timeline.scrollTrigger!;
+      const at = (progress: number) => st.start + (st.end - st.start) * progress;
+      anchors.set("#about", () => at(0.95));
+
+      // Lines light up on their own trigger: they re-split when the text re-wraps,
+      // and rebuilding the pinned timeline for that would lose the scroll position.
+      const split = SplitText.create(".about-text", {
+        type: "lines",
+        autoSplit: true,
+        onSplit: (self) =>
+          gsap.fromTo(
+            self.lines,
+            { opacity: 0.08 },
+            {
+              opacity: 1,
+              ease: "none",
+              stagger: 0.5,
+              scrollTrigger: {
+                start: () => at(0.46),
+                end: () => at(0.84),
+                scrub: true,
+                // Measured after the pin above, whose position these depend on.
+                refreshPriority: -1,
+              },
+            },
+          ),
+      });
+
+      return () => {
+        anchors.delete("#about");
+        split.revert();
+      };
+    },
+    { scope: root },
+  );
+
+  // The stacked layout only exists when animating; otherwise these are two ordinary sections.
+  const layer = animated ? "absolute inset-0" : "min-h-svh";
+
+  return (
+    <div ref={root} data-stage data-xray="intro" className={`relative ${animated ? "h-svh overflow-hidden" : ""}`}>
+      <header className={`hero-layer ${layer} page-x flex flex-col justify-between pb-8 md:pb-12`}>
+        <nav aria-label="Primary" className="flex gap-[clamp(0.5rem,3vw,1.25rem)] pt-4 sm:gap-8 md:pt-7">
+          {navLinks.map((link) => (
+            <a key={link.href} href={link.href} className="nav-link">
+              {link.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="flex flex-col gap-6 md:gap-10">
+          <h1 className="display text-[clamp(3rem,min(19vw,28svh),17rem)] leading-[0.86]">
+            <span data-particle-text className="block w-max">
+              Hi, I&rsquo;m
+            </span>{" "}
+            <span data-particle-text className="block w-max">
+              {site.firstName}
+            </span>
+          </h1>
+          <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
+            <p className="max-w-md text-lg leading-snug text-bone/80 md:text-2xl">
+              {site.tagline.charAt(0).toUpperCase() + site.tagline.slice(1)}
+            </p>
+            <ContactLink />
+          </div>
+        </div>
+      </header>
+
+      <section
+        id="about"
+        className={`${layer} page-x pointer-events-none flex flex-col-reverse justify-end gap-5 py-6 md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-center md:gap-12 md:py-0`}
+      >
+        <div className="flex flex-col items-start gap-4 md:gap-8">
+          <h2 className="about-title display text-[clamp(2.5rem,7vw,6.5rem)] leading-none">About me</h2>
+          <p className="about-text max-w-[34ch] text-[clamp(1rem,2vw,1.75rem)] leading-snug">{site.about}</p>
+          <div className="about-cta pointer-events-auto">
+            <ContactLink />
+          </div>
+        </div>
+        <div className="relative min-h-0 flex-1 md:h-[88svh]">
+          <img
+            data-particle-photo
+            src={portrait}
+            alt={`${site.fullName} in a graduation gown`}
+            width={896}
+            height={1194}
+            className="about-photo absolute inset-0 h-full w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_75%,transparent)]"
+          />
+        </div>
+      </section>
+    </div>
+  );
+}

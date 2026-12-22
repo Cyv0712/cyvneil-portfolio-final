@@ -1,135 +1,234 @@
-import { useRef } from "react";
-import { motion, useScroll, useTransform, type MotionValue } from "motion/react";
-import FadeIn from "../components/FadeIn";
-import LiveProjectButton from "../components/LiveProjectButton";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Github } from "lucide-react";
 import TechLogo from "../components/TechLogo";
+import TryDemoButton from "../demo/TryDemoButton";
 import { projects, type Project } from "../data/projects";
+import { gsap, scrollToY, ScrollTrigger, stage, useGSAP } from "../lib/scroll";
+import { tier } from "../lib/tier";
 
-const IMAGE_RADIUS = "rounded-[40px] sm:rounded-[50px] md:rounded-[60px] border border-[#D7E2EA]/15";
+const REEL_QUERY = "(min-width: 1024px)";
 
-interface ProjectCardProps {
-  project: Project;
-  index: number;
-  total: number;
-  progress: MotionValue<number>;
+/** The sideways reel needs a wide, capable screen; everything else stacks. */
+function useReel() {
+  const [wide, setWide] = useState(() => window.matchMedia(REEL_QUERY).matches);
+  useEffect(() => {
+    const query = window.matchMedia(REEL_QUERY);
+    const onChange = () => setWide(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  return tier === "full" && wide;
 }
 
-function ProjectCard({ project, index, total, progress }: ProjectCardProps) {
-  const targetScale = 1 - (total - 1 - index) * 0.03;
-  const scale = useTransform(progress, [index / total, 1], [1, targetScale]);
+function Spread({ project, reel }: { project: Project; reel: boolean }) {
+  const shots = [project.image, ...(project.gallery ?? [])];
+  const [shot, setShot] = useState(0);
 
   return (
-    <div className="h-[85vh] sticky top-24 md:top-32">
-      <motion.article
-        style={{ scale, top: `${index * 28}px`, transformOrigin: "top center" }}
-        className="relative rounded-[40px] sm:rounded-[50px] md:rounded-[60px] border-2 border-[#D7E2EA] bg-[#0C0C0C] p-4 sm:p-6 md:p-8 flex flex-col gap-4 sm:gap-6"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-4 px-2 sm:px-4">
-          <div className="flex items-end gap-4 sm:gap-6 md:gap-8 min-w-0">
-            <span className="hero-heading font-black leading-none shrink-0" style={{ fontSize: "clamp(3rem, 10vw, 140px)" }}>
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <div className="flex flex-col gap-1 pb-1 sm:pb-2 min-w-0">
-              <span className="text-[#D7E2EA]/60 font-light uppercase tracking-widest text-xs sm:text-sm">
-                {project.category}
-              </span>
-              <h3
-                className="text-[#D7E2EA] font-medium uppercase leading-tight"
-                style={{ fontSize: "clamp(1.1rem, 2.4vw, 2.2rem)" }}
-              >
-                {project.title}
-              </h3>
-            </div>
+    <article
+      className={`spread page-x ${
+        reel
+          ? "grid h-svh w-screen shrink-0 grid-cols-[minmax(0,4fr)_minmax(0,7fr)] items-center gap-12"
+          : "flex min-h-svh flex-col-reverse justify-center gap-8 py-16"
+      }`}
+    >
+      <div className="flex min-w-0 flex-col items-start gap-[min(1.25rem,2svh)]">
+        <p className="text-lg text-lagoon">{project.category}</p>
+        <h3
+          className={`spread-title display relative z-10 leading-[0.92] ${
+            reel
+              ? project.title.length > 24
+                ? "text-[min(3vw,6svh)]"
+                : "text-[min(5vw,11svh)]"
+              : "text-[clamp(2.25rem,9vw,4.5rem)]"
+          }`}
+        >
+          {project.title}
+        </h3>
+        <p className="max-w-[44ch] text-base leading-snug text-bone/80 xl:text-xl">{project.description}</p>
+        {project.ownership && (
+          <div className="border-l-4 border-mango pl-4">
+            <p className="display text-[clamp(1.25rem,min(1.9vw,3.6svh),2rem)] leading-tight">
+              {project.ownership.statement}
+            </p>
+            <ul aria-label="What we owned" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-lagoon">
+              {project.ownership.areas.map((area) => (
+                <li key={area}>{area}</li>
+              ))}
+            </ul>
           </div>
-          <div className="flex flex-wrap gap-2 sm:gap-3">
-            {project.repoUrl && <LiveProjectButton href={project.repoUrl} label="Source Code" compact />}
-            <LiveProjectButton href={project.liveUrl} compact />
+        )}
+        {project.result && (
+          <a href="#results" className="nav-link display gap-2 text-xl text-lagoon underline">
+            {project.result}
+          </a>
+        )}
+        <ul aria-label="Built with" className="flex max-w-md flex-wrap gap-x-4 gap-y-1 text-mango">
+          {project.tech.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        {project.aiTools && (
+          <div>
+            <p className="mb-2 text-sm text-bone/60">{project.aiNote ?? "AI-assisted"}</p>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+              {project.aiTools.map((tool) => (
+                <li key={tool} className="flex items-center gap-2">
+                  <TechLogo name={tool} />
+                  {tool}
+                </li>
+              ))}
+            </ul>
           </div>
+        )}
+        <div className="flex flex-wrap gap-3 pt-1">
+          <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="button-primary gap-2">
+            Live Project <ArrowUpRight className="size-5" aria-hidden />
+          </a>
+          {project.demo && <TryDemoButton />}
+          {project.repoUrl && (
+            <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className="button-ghost gap-2">
+              <Github className="size-5" aria-hidden /> Source Code
+            </a>
+          )}
         </div>
+      </div>
 
-        <div className="flex gap-3 sm:gap-4">
-          <div className="w-[40%] flex flex-col gap-3 sm:gap-4">
-            <div
-              className={`${IMAGE_RADIUS} bg-[#D7E2EA]/[0.06] p-5 sm:p-7 md:p-9 flex flex-col justify-between gap-3 overflow-hidden`}
-              style={{ height: "clamp(130px, 16vw, 230px)" }}
-            >
-              <p
-                className="text-[#D7E2EA]/80 font-light leading-snug line-clamp-3 sm:line-clamp-4"
-                style={{ fontSize: "clamp(0.7rem, 1.1vw, 1rem)" }}
-              >
-                {project.description}
-              </p>
-              <div className="hidden sm:flex flex-wrap gap-1.5">
-                {project.tech.slice(0, 4).map((t) => (
-                  <span
-                    key={t}
-                    className="rounded-full border border-[#D7E2EA]/30 text-[#D7E2EA]/80 px-2.5 py-0.5 text-[10px] md:text-xs uppercase tracking-wider"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div
-              className={`${IMAGE_RADIUS} bg-[#D7E2EA]/[0.06] p-5 sm:p-6 lg:p-9 flex flex-col gap-3 lg:gap-5`}
-              style={{ minHeight: "clamp(160px, 22vw, 340px)" }}
-            >
-              <span className="text-[#D7E2EA]/60 font-light uppercase tracking-widest text-[10px] sm:text-xs md:text-sm">
-                {project.aiNote ?? "AI-assisted"}
-              </span>
-              <div className="flex flex-col gap-2 lg:gap-3">
-                {project.aiTools.map((tool) => (
-                  <div key={tool} className="flex items-center gap-2 sm:gap-3 text-[#D7E2EA]">
-                    <span className="shrink-0 grid place-items-center w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-full border border-[#D7E2EA]/30">
-                      <TechLogo name={tool} />
-                    </span>
-                    <span
-                      className="font-medium uppercase tracking-wider leading-tight"
-                      style={{ fontSize: "clamp(0.65rem, 1.2vw, 1.05rem)" }}
-                    >
-                      {tool}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="w-[60%]">
+      <div className={`min-w-0 [perspective:1400px] ${reel ? "" : "w-full max-w-3xl"}`}>
+        <div className={`spread-shot ${reel ? "will-change-transform" : ""}`}>
+          <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden className="block">
             <img
-              src={project.image}
-              alt={`${project.title} preview`}
-              loading="lazy"
-              className={`${IMAGE_RADIUS} w-full h-full object-cover`}
-              style={{ objectPosition: project.imagePosition ?? "center top" }}
+              src={shots[shot]}
+              alt=""
+              loading={reel ? "eager" : "lazy"}
+              decoding="async"
+              className={`w-full rounded-lg ${shot === 0 ? "object-cover" : "bg-deep object-contain"} shadow-[0_40px_120px_-20px_rgb(79_224_198/0.35)] ${
+                reel ? "aspect-[16/10] max-h-[72svh]" : "aspect-video"
+              }`}
+              style={{ objectPosition: shot === 0 ? (project.imagePosition ?? "center top") : "center top" }}
             />
-          </div>
+          </a>
+          {shots.length > 1 && (
+            <div className="mt-3 flex gap-2">
+              {shots.map((src, i) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => setShot(i)}
+                  aria-label={`Show ${project.title} screenshot ${i + 1}`}
+                  aria-pressed={i === shot}
+                  className="h-11 w-full max-w-24 cursor-pointer overflow-hidden rounded opacity-45 transition-opacity aria-pressed:opacity-100 aria-pressed:outline-2 aria-pressed:outline-mango md:h-14"
+                >
+                  <img src={src} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      </motion.article>
-    </div>
+      </div>
+    </article>
   );
 }
 
 export default function ProjectsSection() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: containerRef, offset: ["start start", "end end"] });
+  const reel = useReel();
+  const root = useRef<HTMLElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const goTo = useRef<(panel: HTMLElement) => void>(() => {});
+
+  useGSAP(
+    () => {
+      if (tier === "static") return;
+      const spreads = gsap.utils.toArray<HTMLElement>(".spread");
+
+      if (!reel) {
+        spreads.forEach((spread) => {
+          gsap.from(spread.querySelector(".spread-shot"), {
+            rotationX: 38,
+            scale: 0.8,
+            y: 80,
+            transformPerspective: 900,
+            scrollTrigger: { trigger: spread, start: "top 90%", end: "top 20%", scrub: true },
+          });
+        });
+        goTo.current = () => {};
+        return;
+      }
+
+      const distance = () => track.current!.scrollWidth - window.innerWidth;
+      const move = gsap.to(track.current, {
+        x: () => -distance(),
+        ease: "none",
+        scrollTrigger: {
+          trigger: root.current,
+          start: "top top",
+          // Less scrolling than sideways travel, so the reel doesn't drag.
+          end: () => `+=${distance() * 0.6}`,
+          pin: true,
+          scrub: true,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => (stage.reel = self.progress * distance() * 0.6),
+        },
+      });
+      goTo.current = (panel) => {
+        const { start, end } = move.scrollTrigger!;
+        scrollToY(start + (Math.min(panel.offsetLeft, distance()) / distance()) * (end - start));
+      };
+
+      // One timeline per spread: separate enter and exit tweens on the same
+      // screenshot could leave it stuck at a tilt after jumping around.
+      spreads.forEach((spread) => {
+        const shot = spread.querySelector(".spread-shot");
+        gsap
+          .timeline({
+            scrollTrigger: { trigger: spread, containerAnimation: move, start: "left right", end: "right left", scrub: true },
+          })
+          .fromTo(
+            shot,
+            { rotationY: -48, scale: 0.72, z: -200 },
+            { rotationY: 0, scale: 1, z: 0, duration: 1, ease: "power1.out" },
+            0,
+          )
+          .fromTo(spread.querySelector(".spread-title"), { x: "28vw" }, { x: 0, duration: 1, ease: "none" }, 0)
+          .to(shot, { rotationY: 30, scale: 0.85, duration: 1, ease: "power1.in" }, 1);
+      });
+
+      // Decode the screenshots before the reel reaches them, to avoid a hitch.
+      spreads.forEach((spread) => void spread.querySelector("img")?.decode().catch(() => {}));
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    },
+    { scope: root, dependencies: [reel], revertOnUpdate: true },
+  );
 
   return (
     <section
+      ref={root}
       id="projects"
-      className="relative z-10 bg-[#0C0C0C] rounded-t-[40px] sm:rounded-t-[50px] md:rounded-t-[60px] -mt-10 sm:-mt-12 md:-mt-14 px-5 sm:px-8 md:px-10 pt-20 sm:pt-24 md:pt-32 pb-10"
+      data-shape="grid"
+      data-xray="projects"
+      className={reel ? "h-svh overflow-clip" : ""}
+      // Tabbing to an off-screen spread scrolls the reel to it.
+      onFocus={(event) => {
+        const panel = (event.target as HTMLElement).closest<HTMLElement>(".panel, .spread");
+        if (panel && event.target.matches(":focus-visible")) goTo.current(panel);
+      }}
     >
-      <FadeIn
-        as="h2"
-        y={40}
-        className="hero-heading font-black uppercase leading-none tracking-tight text-center mb-10 sm:mb-14 md:mb-20"
-        style={{ fontSize: "clamp(3rem, 12vw, 160px)" }}
-      >
-        Projects
-      </FadeIn>
-
-      <div ref={containerRef} className="max-w-7xl mx-auto">
-        {projects.map((project, i) => (
-          <ProjectCard key={project.slug} project={project} index={i} total={projects.length} progress={scrollYProgress} />
+      <div ref={track} className={reel ? "flex w-max" : ""}>
+        <header
+          className={`panel page-x flex flex-col justify-center gap-8 ${
+            reel ? "h-svh w-[75vw] shrink-0" : "min-h-[70svh] py-16"
+          }`}
+        >
+          <h2 className="display text-[clamp(4rem,min(15vw,30svh),16rem)] leading-none">Projects</h2>
+          <ul className="display flex flex-col gap-2 text-xl text-bone/60 md:text-2xl">
+            {projects.map((project) => (
+              <li key={project.slug}>{project.title}</li>
+            ))}
+          </ul>
+        </header>
+        {projects.map((project) => (
+          <Spread key={project.slug} project={project} reel={reel} />
         ))}
       </div>
     </section>

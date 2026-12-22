@@ -7,6 +7,15 @@ import grokLogo from "../assets/about/grok.svg";
 import v0Logo from "../assets/about/v0.svg";
 import aiStudioLogo from "../assets/about/aistudio.svg";
 
+const DARK_MARKS: Record<string, string> = {
+  express: "invert",
+  apollographql: "invert",
+  helm: "invert",
+  mysql: "brightness-200",
+  neo4j: "brightness-150",
+  grpc: "brightness-150",
+};
+
 interface TechLogoProps {
   name: string;
 }
@@ -17,6 +26,14 @@ export default function TechLogo({ name }: TechLogoProps) {
   // Mapped Slugs for Devicon to ensure 100% correct matching
   const getSlug = (techName: string): string => {
     const clean = techName.toLowerCase().trim();
+    // Names the pattern matching below would get wrong.
+    const exact: Record<string, string> = {
+      "c#": "csharp",
+      ".net": "dotnetcore",
+      "gitlab ci": "gitlab",
+      apollo: "apollographql",
+    };
+    if (exact[clean]) return exact[clean];
     if (clean.includes("next")) return "nextjs";
     if (clean.includes("react")) return "react";
     if (clean.includes("vue")) return "vuejs";
@@ -126,7 +143,7 @@ export default function TechLogo({ name }: TechLogoProps) {
   // Next.js exception icon style handling
   const deviconUrl = slug === "nextjs"
     ? "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg"
-    : `https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${slug}/${slug}-original.svg`;
+    : `https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${slug}/${slug}-${slug === "graphql" ? "plain" : "original"}.svg`;
 
   return (
     <img
@@ -134,7 +151,8 @@ export default function TechLogo({ name }: TechLogoProps) {
       alt={`${name} icon`}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
-      className="w-4 h-4 object-contain shrink-0"
+      // Some marks are near black and would vanish on the dark background.
+      className={`w-4 h-4 object-contain shrink-0 ${DARK_MARKS[slug] ?? ""}`}
     />
   );
 }

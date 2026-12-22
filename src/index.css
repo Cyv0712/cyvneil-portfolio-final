@@ -1,89 +1,109 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Kanit", sans-serif;
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --color-abyss: #070b1a;
+  --color-deep: #111a36;
+  --color-bone: #edebe4;
+  --color-lagoon: #4fe0c6;
+  --color-mango: #ffb347;
 }
 
-/* Layered so Tailwind's utility classes still win over the reset. */
 @layer base {
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+  body {
+    background-color: var(--color-abyss);
+    color: var(--color-bone);
   }
 
-  html,
-  body,
-  #root {
-    background-color: #0C0C0C;
-    font-family: "Kanit", sans-serif;
+  :focus-visible {
+    outline: 3px solid var(--color-lagoon);
+    outline-offset: 4px;
   }
 }
 
-html {
-  scroll-behavior: smooth;
-}
+@layer components {
+  .page-x {
+    padding-inline: clamp(1.25rem, 5vw, 6rem);
+  }
 
-/* Hide scrollbar globally while keeping scrolling functional */
-html, body {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
-}
+  .display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-optical-sizing: none;
+    letter-spacing: -0.02em;
+  }
 
-html::-webkit-scrollbar, body::-webkit-scrollbar {
-  display: none; /* Chrome, Safari and Opera */
-}
+  .nav-link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    font-size: 1rem;
+    text-underline-offset: 6px;
+  }
 
-/* Slow bob for the About section's corner logos */
-@keyframes about-float {
-  0%, 100% { transform: translateY(0) rotate(-4deg); }
-  50% { transform: translateY(-14px) rotate(4deg); }
-}
+  .nav-link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--color-mango);
+  }
 
-.about-float {
-  animation: about-float 6s ease-in-out infinite;
-}
+  .button-primary {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    border-radius: 6px;
+    background: var(--color-mango);
+    color: var(--color-abyss);
+    padding-inline: 1.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.2s;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .about-float { animation: none; }
-}
+  .button-primary:hover {
+    background: var(--color-bone);
+  }
 
-/*
- * Hero heading position: the letters' baseline (0.15em above the box bottom)
- * lands on the top of the hair in the portrait, which starts 4.8% down the
- * image (896x1194). Per breakpoint: portrait width 280/360/440/520px, heading
- * 13.5/13.5/13.8/14vw. On mobile the portrait is vertically centred; from sm up
- * it sits on the bottom. min() keeps the heading clear of the nav on short screens.
- * --hero-heading-drop lowers the letters past that line so the head overlaps them.
- */
-.hero-heading-anchor {
-  --hero-heading-drop: 5vw;
-  bottom: min(calc(50% + 169px - 2.03vw - var(--hero-heading-drop)), calc(100% - 64px - 13.5vw));
-}
+  .button-ghost {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    border: 1px solid rgb(237 235 228 / 0.45);
+    border-radius: 6px;
+    padding-inline: 1.5rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: border-color 0.2s;
+  }
 
-@media (min-width: 640px) {
-  .hero-heading-anchor {
-    bottom: min(calc(457px - 2.03vw - var(--hero-heading-drop)), calc(100% - 70px - 13.5vw));
+  .button-ghost:hover {
+    border-color: var(--color-mango);
+  }
+
+  .demo-input {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid rgb(237 235 228 / 0.45);
+    border-radius: 6px;
+    background: var(--color-deep);
+    padding-inline: 0.75rem;
+    /* 16px keeps iOS from zooming in on focus */
+    font-size: 1rem;
+    font-weight: 400;
+  }
+
+  .demo-input::placeholder {
+    color: rgb(237 235 228 / 0.6);
+  }
+
+  /* X-ray mode: outlines take no space, so nothing on the page moves. */
+  .xray [data-xray] :is(h1, h2, h3, p, img, li, figure, .button-primary, .button-ghost):not(:focus-visible) {
+    outline: 1px dashed rgb(79 224 198 / 0.55);
+    outline-offset: 3px;
   }
 }
 
-@media (min-width: 768px) {
-  .hero-heading-anchor {
-    bottom: min(calc(558px - 2.07vw - var(--hero-heading-drop)), calc(100% - 76px - 13.8vw));
-  }
-}
-
-@media (min-width: 1024px) {
-  .hero-heading-anchor {
-    bottom: min(calc(660px - 2.1vw - var(--hero-heading-drop)), calc(100% - 80px - 14vw));
-  }
-}
-
-.hero-heading {
-  background: linear-gradient(180deg, #646973 0%, #BBCCD7 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* Keep the scrollbar while a dialog is open: hiding it resizes the page and re-measures every pinned section. */
+html.lenis.lenis-stopped {
+  overflow: visible;
 }

@@ -1,8 +1,7 @@
-import { useState } from "react";
-import { Github, Linkedin, Facebook, Check, Copy, MapPin } from "lucide-react";
-import FadeIn from "../components/FadeIn";
-import ContactButton from "../components/ContactButton";
-import { site } from "../data/site";
+import { useRef, useState } from "react";
+import { Check, Copy, Facebook, Github, Linkedin, MapPin } from "lucide-react";
+import { contactBlurb, site } from "../data/site";
+import { useSpelled } from "../lib/useSpelled";
 
 const SOCIALS = [
   { label: "LinkedIn", href: site.social.linkedin, Icon: Linkedin },
@@ -12,80 +11,65 @@ const SOCIALS = [
 
 export default function ContactSection() {
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const spelled = useSpelled();
+  const timer = useRef(0);
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText(site.email);
     setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2000);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopiedEmail(false), 2000);
   };
 
   return (
-    <section
-      id="contact"
-      className="bg-white rounded-t-[40px] sm:rounded-t-[50px] md:rounded-t-[60px] px-5 sm:px-8 md:px-10 pt-20 sm:pt-24 md:pt-32 pb-10 text-[#0C0C0C]"
-    >
-      <FadeIn
-        as="h2"
-        y={40}
-        className="font-black uppercase leading-none tracking-tight text-center mb-10 sm:mb-14"
-        style={{ fontSize: "clamp(3rem, 12vw, 160px)" }}
+    <section id="contact" data-shape="talk" data-xray="contact" className="page-x flex min-h-svh flex-col justify-end gap-8 pb-6 pt-8">
+      <h2
+        className={`display flex-1 content-center text-[clamp(3.5rem,min(19vw,21svh),18rem)] leading-[0.86] ${
+          spelled ? "opacity-0" : ""
+        }`}
       >
-        Let&apos;s talk
-      </FadeIn>
+        <span data-talk className="block w-max">
+          Let&rsquo;s
+        </span>{" "}
+        <span data-talk className="block w-max">
+          talk
+        </span>
+      </h2>
 
-      <FadeIn delay={0.1} className="flex flex-col items-center gap-8 sm:gap-10 text-center">
-        <p className="font-light opacity-60 max-w-xl" style={{ fontSize: "clamp(0.95rem, 1.6vw, 1.25rem)" }}>
-          Need a web developer? Send me a message and I&apos;ll get back to you within a day.
-        </p>
-
-        <a
-          href={`mailto:${site.email}`}
-          className="font-medium break-all transition-opacity duration-200 hover:opacity-70"
-          style={{ fontSize: "clamp(1.25rem, 4vw, 3.25rem)" }}
-        >
-          {site.email}
+      <p className="max-w-xl text-lg text-bone/80 md:text-2xl">{contactBlurb}</p>
+      <a
+        href={`mailto:${site.email}`}
+        className="display break-all text-[clamp(1.35rem,5.4vw,5.5rem)] leading-tight underline decoration-mango decoration-2 underline-offset-8 transition-colors hover:text-mango"
+      >
+        {site.email}
+      </a>
+      <div className="flex flex-wrap gap-3">
+        <a href={`mailto:${site.email}`} className="button-primary">
+          Email Me
         </a>
+        <button type="button" onClick={handleCopyEmail} className="button-ghost cursor-pointer gap-2">
+          {copiedEmail ? <Check className="size-5" /> : <Copy className="size-5" />}
+          {copiedEmail ? "Copied!" : "Copy Email"}
+        </button>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <ContactButton href={`mailto:${site.email}`} label="Email Me" />
-          <button
-            type="button"
-            onClick={handleCopyEmail}
-            className="inline-flex items-center gap-2 rounded-full border-2 border-[#0C0C0C] font-medium uppercase tracking-widest px-8 py-3 sm:px-10 sm:py-3.5 md:py-4 text-xs sm:text-sm md:text-base transition-colors duration-200 hover:bg-[#0C0C0C]/5 cursor-pointer"
-          >
-            {copiedEmail ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            {copiedEmail ? "Copied!" : "Copy Email"}
-          </button>
-        </div>
-      </FadeIn>
-
-      <div
-        className="max-w-5xl mx-auto mt-20 sm:mt-24 md:mt-32 pt-8 flex flex-col sm:flex-row items-center justify-between gap-6"
-        style={{ borderTop: "1px solid rgba(12, 12, 12, 0.15)" }}
-      >
-        <span className="inline-flex items-center gap-2 font-light opacity-60 text-sm uppercase tracking-wider">
-          <MapPin className="w-4 h-4" />
+      <footer className="flex flex-col gap-3 border-t border-bone/20 pt-4 md:flex-row md:items-center md:justify-between">
+        <span className="flex items-center gap-2 text-bone/70">
+          <MapPin className="size-4" aria-hidden />
           {site.location}
         </span>
-        <div className="flex items-center gap-6">
+        <div className="flex gap-6">
           {SOCIALS.map(({ label, href, Icon }) => (
-            <a
-              key={label}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 font-medium uppercase tracking-wider text-sm transition-opacity duration-200 hover:opacity-60"
-            >
-              <Icon className="w-4 h-4" />
+            <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="nav-link gap-2">
+              <Icon className="size-4" aria-hidden />
               {label}
             </a>
           ))}
         </div>
-      </div>
-
-      <p className="text-center font-light opacity-40 text-xs uppercase tracking-widest mt-10">
-        © {new Date().getFullYear()} {site.fullName}
-      </p>
+        <p className="text-sm text-bone/50">
+          © {new Date().getFullYear()} {site.fullName}
+        </p>
+      </footer>
     </section>
   );
 }
