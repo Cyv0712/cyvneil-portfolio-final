@@ -1,12 +1,17 @@
 import barangayTalambanPreview from "../assets/project-previews/barangay-talamban-case-management-system.svg";
 import farmDeskPreview from "../assets/project-previews/farm-desk.svg";
 import farmJournalPreview from "../assets/project-previews/farmjournal-web-app.svg";
-import jettLauDoneDealPreview from "../assets/project-previews/jett-lau-done-deal.png";
+import jettLauDoneDealPreview from "../assets/project-previews/jett-lau-done-deal.webp";
 import katinginBikesHome from "../assets/project-previews/katingin-bikes-home.webp";
 import katinginBikesInventory from "../assets/project-previews/katingin-bikes-inventory.webp";
 import katinginBikesDetail from "../assets/project-previews/katingin-bikes-detail.webp";
 import katinginBikesFinancing from "../assets/project-previews/katingin-bikes-financing.webp";
 import katinginBikesAdmin from "../assets/project-previews/katingin-bikes-admin.webp";
+import f15Preview from "../assets/project-previews/f15-showcase.webp";
+import barkBuildingsPreview from "../assets/project-previews/bark-buildings.webp";
+import barkBuildingsSignIn from "../assets/project-previews/bark-buildings-sign-in.webp";
+import barkBuildingsCommunity from "../assets/project-previews/bark-buildings-community.webp";
+import barkBuildingsPets from "../assets/project-previews/bark-buildings-pets.webp";
 
 export interface Project {
   slug: string;
@@ -20,14 +25,36 @@ export interface Project {
   /** object-position for the main (tall) image */
   imagePosition?: string;
   /** AI tools used while building the project, shown in the card's bottom-left tile */
-  aiTools: string[];
+  aiTools?: string[];
   /** Heading for the AI tile, e.g. how fast it shipped. Defaults to "AI-assisted". */
   aiNote?: string;
+  /** What we were responsible for, shown prominently */
+  ownership?: { statement: string; areas: string[] };
+  /** A measured result, linked to the results section */
+  result?: string;
+  /** Has a working demo that opens on this page */
+  demo?: boolean;
   /** Extra screenshots, shown only in the marquee */
   gallery?: string[];
 }
 
 export const projects: Project[] = [
+  {
+    slug: "bark-buildings",
+    title: "Bark Buildings",
+    category: "FirstCode",
+    description:
+      "Pet-friendly living platform for multifamily properties, making pet registration feel like a benefit for residents and helping properties grow pet revenue.",
+    liveUrl: "https://www.barkbuildings.com",
+    tech: ["React", "TypeScript", "GraphQL", ".NET", "gRPC", "Neo4j", "PostgreSQL", "Redis", "Kubernetes"],
+    ownership: {
+      statement: "We didn’t just ship features. We owned them end to end.",
+      areas: ["Front end", "Back end", "API integration", "Testing", "Bug fixes"],
+    },
+    image: barkBuildingsPreview,
+    gallery: [barkBuildingsCommunity, barkBuildingsPets, barkBuildingsSignIn],
+    imagePosition: "center",
+  },
   {
     slug: "katingin-bikes",
     title: "Katingin Bikes",
@@ -41,7 +68,20 @@ export const projects: Project[] = [
     aiNote: "AI-assisted, site was live within 2 weeks",
     image: katinginBikesHome,
     imagePosition: "center",
+    demo: true,
+    result: "₱23.2M in sales value influenced",
     gallery: [katinginBikesInventory, katinginBikesDetail, katinginBikesFinancing, katinginBikesAdmin],
+  },
+  {
+    slug: "f15-showcase",
+    title: "F-15E Strike Eagle",
+    category: "3D Showcase",
+    description:
+      "Scroll-driven 3D showcase of the F-15E fighter jet: airframe, performance figures, weapon loadouts, and launch and flare sequences.",
+    liveUrl: "https://f15-showcase.vercel.app",
+    tech: ["React", "Three.js", "React Three Fiber", "Tailwind CSS", "Motion", "Vite"],
+    image: f15Preview,
+    imagePosition: "25% center",
   },
   {
     slug: "jett-lau-done-deal",
