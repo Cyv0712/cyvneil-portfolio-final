@@ -48,13 +48,6 @@ export const site = {
   ],
 } as const;
 
-export const navLinks = [
-  { label: "About", href: "#about" },
-  { label: "Services", href: "#services" },
-  { label: "Projects", href: "#projects" },
-  { label: "Contact", href: "#contact" },
-] as const;
-
 export const stack = [
   { label: "Languages & Frontend", items: ["JavaScript", "TypeScript", "C#", "HTML5", "CSS3", "React", "Vue.js", "Redux", "Apollo", "Tailwind CSS", "Bootstrap"] },
   { label: "Backend & Storage", items: ["Node.js", "Express.js", ".NET", "GraphQL", "gRPC", "PostgreSQL", "MongoDB", "MySQL", "Neo4j", "Redis", "RESTful APIs"] },

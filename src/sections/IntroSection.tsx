@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import portrait from "../assets/portrait/portrait.webp";
-import { navLinks, site } from "../data/site";
+import { site } from "../data/site";
 import { anchors, gsap, SplitText, stage, useGSAP } from "../lib/scroll";
 import { tier } from "../lib/tier";
 
@@ -115,15 +115,7 @@ export default function IntroSection() {
 
   return (
     <div ref={root} data-stage data-xray="intro" className={`relative ${animated ? "h-svh overflow-hidden" : ""}`}>
-      <header className={`hero-layer ${layer} page-x flex flex-col justify-between pb-8 md:pb-12`}>
-        <nav aria-label="Primary" className="flex gap-[clamp(0.5rem,3vw,1.25rem)] pt-4 sm:gap-8 md:pt-7">
-          {navLinks.map((link) => (
-            <a key={link.href} href={link.href} className="nav-link">
-              {link.label}
-            </a>
-          ))}
-        </nav>
-
+      <header className={`hero-layer ${layer} page-x flex flex-col justify-end pb-8 md:pb-12`}>
         <div className="flex flex-col gap-6 md:gap-10">
           <h1 className="display text-[clamp(3rem,min(19vw,28svh),17rem)] leading-[0.86]">
             <span data-particle-text className="block w-max">
