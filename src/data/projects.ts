@@ -10,7 +10,6 @@ import katinginBikesAdmin from "../assets/project-previews/katingin-bikes-admin.
 import f15Preview from "../assets/project-previews/f15-showcase.webp";
 import barkBuildingsPreview from "../assets/project-previews/bark-buildings.webp";
 import barkBuildingsSignIn from "../assets/project-previews/bark-buildings-sign-in.webp";
-import barkBuildingsCommunity from "../assets/project-previews/bark-buildings-community.webp";
 import barkBuildingsPets from "../assets/project-previews/bark-buildings-pets.webp";
 
 export interface Project {
@@ -18,7 +17,8 @@ export interface Project {
   title: string;
   category: string;
   description: string;
-  liveUrl: string;
+  /** Left out when the site is no longer online */
+  liveUrl?: string;
   repoUrl?: string;
   tech: string[];
   image: string;
@@ -49,10 +49,20 @@ export const projects: Project[] = [
     tech: ["React", "TypeScript", "GraphQL", ".NET", "gRPC", "Neo4j", "PostgreSQL", "Redis", "Kubernetes"],
     ownership: {
       statement: "We didn’t just ship features. We owned them end to end.",
-      areas: ["Front end", "Back end", "API integration", "Testing", "Bug fixes"],
+      areas: [
+        "Front end",
+        "Back end",
+        "API integration",
+        "Document parser",
+        "MCP",
+        "Everfur integration",
+        "Testing",
+        "Playwright",
+        "Bug fixes",
+      ],
     },
     image: barkBuildingsPreview,
-    gallery: [barkBuildingsCommunity, barkBuildingsPets, barkBuildingsSignIn],
+    gallery: [barkBuildingsPets, barkBuildingsSignIn],
     imagePosition: "center",
   },
   {
@@ -103,7 +113,6 @@ export const projects: Project[] = [
     category: "Thesis",
     description:
       "Case management system for barangay staff, Dockerized on a Hostinger VPS with automated GitHub Actions CI/CD.",
-    liveUrl: "https://barangaytalambancms.cloud",
     tech: ["Vue.js", "Node.js", "PostgreSQL", "Docker", "GitHub Actions"],
     aiTools: ["Cursor Composer", "Claude", "Grok", "v0 by Vercel"],
     aiNote: "AI-assisted, site was live in about 90 days",

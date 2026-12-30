@@ -23,6 +23,18 @@ function useReel() {
 function Spread({ project, reel }: { project: Project; reel: boolean }) {
   const shots = [project.image, ...(project.gallery ?? [])];
   const [shot, setShot] = useState(0);
+  const screenshot = (
+    <img
+      src={shots[shot]}
+      alt=""
+      loading={reel ? "eager" : "lazy"}
+      decoding="async"
+      className={`w-full rounded-lg ${shot === 0 ? "object-cover" : "bg-deep object-contain"} shadow-[0_40px_120px_-20px_rgb(79_224_198/0.35)] ${
+        reel ? "aspect-[16/10] max-h-[72svh]" : "aspect-video"
+      }`}
+      style={{ objectPosition: shot === 0 ? (project.imagePosition ?? "center top") : "center top" }}
+    />
+  );
 
   return (
     <article
@@ -82,9 +94,11 @@ function Spread({ project, reel }: { project: Project; reel: boolean }) {
           </div>
         )}
         <div className="flex flex-wrap gap-3 pt-1">
-          <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="button-primary gap-2">
-            Live Project <ArrowUpRight className="size-5" aria-hidden />
-          </a>
+          {project.liveUrl && (
+            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="button-primary gap-2">
+              Live Project <ArrowUpRight className="size-5" aria-hidden />
+            </a>
+          )}
           {project.demo && <TryDemoButton />}
           {project.repoUrl && (
             <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className="button-ghost gap-2">
@@ -96,18 +110,13 @@ function Spread({ project, reel }: { project: Project; reel: boolean }) {
 
       <div className={`min-w-0 [perspective:1400px] ${reel ? "" : "w-full max-w-3xl"}`}>
         <div className={`spread-shot ${reel ? "will-change-transform" : ""}`}>
-          <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden className="block">
-            <img
-              src={shots[shot]}
-              alt=""
-              loading={reel ? "eager" : "lazy"}
-              decoding="async"
-              className={`w-full rounded-lg ${shot === 0 ? "object-cover" : "bg-deep object-contain"} shadow-[0_40px_120px_-20px_rgb(79_224_198/0.35)] ${
-                reel ? "aspect-[16/10] max-h-[72svh]" : "aspect-video"
-              }`}
-              style={{ objectPosition: shot === 0 ? (project.imagePosition ?? "center top") : "center top" }}
-            />
-          </a>
+          {project.liveUrl ? (
+            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden className="block">
+              {screenshot}
+            </a>
+          ) : (
+            screenshot
+          )}
           {shots.length > 1 && (
             <div className="mt-3 flex gap-2">
               {shots.map((src, i) => (

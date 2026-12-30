@@ -9,3 +9,4 @@ coverage/
 
 # Generated PDFs
 *.pdf
+!public/Cyvneil_Enriquez_Resume.pdf

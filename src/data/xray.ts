@@ -28,6 +28,11 @@ export const xrayNotes: Record<string, XRayNote> = {
     plain: "The big number is made of dots, and it is also ordinary text underneath.",
     technical: "Figures come from one typed data file, so the copy and the counters can’t disagree.",
   },
+  experience: {
+    title: "Experience and education",
+    plain: "The roles and dates here match the resume you can download at the end of the page.",
+    technical: "Ordinary HTML lists filled from typed data files, with no animation or pinning.",
+  },
   how: {
     title: "Follow a click, before and after",
     plain: "The steps match the client’s real code. The slider works with a mouse, a finger or arrow keys.",

@@ -8,6 +8,7 @@ import IntroSection from "./sections/IntroSection";
 import ServicesSection from "./sections/ServicesSection";
 import ProjectsSection from "./sections/ProjectsSection";
 import ResultsSection from "./sections/ResultsSection";
+import ExperienceSection from "./sections/ExperienceSection";
 import HowItWorksSection from "./sections/HowItWorksSection";
 import TechStackSection from "./sections/TechStackSection";
 import TestimonialsSection from "./sections/TestimonialsSection";
@@ -24,6 +25,7 @@ export default function App() {
         <ServicesSection />
         <ProjectsSection />
         <ResultsSection />
+        <ExperienceSection />
         <HowItWorksSection />
         <TechStackSection />
         <TestimonialsSection />

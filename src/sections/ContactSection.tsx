@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Check, Copy, Facebook, Github, Linkedin, MapPin } from "lucide-react";
+import { Check, Copy, Download, Facebook, Github, Linkedin, MapPin } from "lucide-react";
 import { contactBlurb, site } from "../data/site";
 import { useSpelled } from "../lib/useSpelled";
 
@@ -51,6 +51,9 @@ export default function ContactSection() {
           {copiedEmail ? <Check className="size-5" /> : <Copy className="size-5" />}
           {copiedEmail ? "Copied!" : "Copy Email"}
         </button>
+        <a href={site.resume} download className="button-ghost gap-2">
+          <Download className="size-5" aria-hidden /> Download Resume
+        </a>
       </div>
 
       <footer className="flex flex-col gap-3 border-t border-bone/20 pt-4 md:flex-row md:items-center md:justify-between">

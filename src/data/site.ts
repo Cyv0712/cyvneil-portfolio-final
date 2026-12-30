@@ -13,7 +13,14 @@ export const site = {
   education: {
     degree: "B.S. in Computer Engineering",
     school: "University of San Carlos",
+    years: "2022 – 2026",
+    certificates: [
+      { name: "The Web Developer Bootcamp 2025", detail: "Colt Steele, 75 hours" },
+      { name: "Google UI/UX Course", detail: "30 hours" },
+    ],
   },
+  /** Served from public/. This copy leaves out the phone number. */
+  resume: "/Cyvneil_Enriquez_Resume.pdf",
   social: {
     github: "https://github.com/Cyv0712",
     linkedin: "https://www.linkedin.com/in/cyvneil",
