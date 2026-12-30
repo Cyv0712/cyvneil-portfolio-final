@@ -20,7 +20,7 @@ if (tier === "static") el?.remove();
 
 const shown = { value: 0 };
 let goal = 0;
-let filling: gsap.core.Tween | undefined;
+let next: (() => void) | null = null;
 
 const paint = () => {
   // A sliver of the arc always shows, so the ring visibly turns from the start.
@@ -28,18 +28,35 @@ const paint = () => {
   if (count) count.textContent = `${Math.round(shown.value)}`;
 };
 
+/** Moves the number towards the goal at a pace that can be followed, or faster if the visit is already a slow one. */
+const climb = (_time: number, delta: number) => {
+  const pace = performance.now() < 3000 ? 60 : 200;
+  // Building the particles freezes the page. The number then carries on from where it was instead of jumping ahead.
+  shown.value = Math.min(goal, shown.value + (pace * Math.min(delta, 50)) / 1000);
+  paint();
+  if (shown.value < goal) return;
+  gsap.ticker.remove(climb);
+  next?.();
+  next = null;
+};
+
 /** Something real has finished loading. Only ever moves forward. */
 export function loadedTo(percent: number) {
   if (percent <= goal) return;
   goal = percent;
-  filling?.kill();
-  filling = gsap.to(shown, { value: percent, duration: 0.6, ease: "power1.out", onUpdate: paint });
+  gsap.ticker.add(climb);
+}
+
+/** Calls back once the number has caught up with what has loaded. Null cancels it. */
+export function whenCounted(callback: (() => void) | null) {
+  next = callback;
+  if (callback) gsap.ticker.add(climb);
 }
 
 /** Locks the hoops into one ring, then fades it out over the particles that have taken its place. */
 export function closeRing() {
   return gsap
-    .timeline({ onStart: () => void filling?.kill() })
+    .timeline({ onStart: () => gsap.ticker.remove(climb) })
     .to(shown, { value: 100, duration: 0.5, ease: "power1.inOut", onUpdate: paint })
     .fromTo(
       hoops,
@@ -60,5 +77,6 @@ export function dismissLoader() {
 }
 
 export function removeLoader() {
+  gsap.ticker.remove(climb);
   el?.remove();
 }

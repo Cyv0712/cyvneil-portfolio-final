@@ -2,7 +2,7 @@ import { useRef } from "react";
 import SystemDiagram, { tellStory } from "../components/SystemDiagram";
 import portrait from "../assets/portrait/portrait.webp";
 import { site } from "../data/site";
-import { closeRing, dismissLoader, removeLoader } from "../lib/loader";
+import { closeRing, dismissLoader, removeLoader, whenCounted } from "../lib/loader";
 import { anchors, gsap, openingOver, SplitText, stage, useGSAP } from "../lib/scroll";
 import { tier } from "../lib/tier";
 
@@ -53,7 +53,9 @@ export default function IntroSection() {
         .to(stage, { intro: 1, duration: 1.35, ease: "none" }, 1.92)
         .to(copy, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.1 }, 2.6)
         // Its labels mean nothing without the particles, so only the paths that have them show it.
-        .to(system, { opacity: 1, duration: 0.5 }, 2.75);
+        .to(system, { opacity: 1, duration: 0.5 }, 2.75)
+        // The times above are the rhythm. This is the speed of the whole thing.
+        .timeScale(0.85);
 
       // Nobody waits for the show: without particles the page appears as plain text.
       let plain = false;
@@ -90,12 +92,11 @@ export default function IntroSection() {
           opening.play();
         }
       };
-      // Building the scene blocks the page for a moment. Starting a beat later keeps that out of the animation.
-      const start = gsap.delayedCall(0.1, play).pause();
-      // On a fast connection it also waits until 1.2s into the visit, or the loader would be gone before it's seen.
+      // The count runs on for a moment first. That lets the loader be seen on a fast connection, and keeps
+      // the freeze from building the scene out of the animation.
       const onReady = () => {
         window.clearTimeout(limit);
-        start.delay(Math.max(0.1, 1.2 - performance.now() / 1000)).restart(true);
+        whenCounted(play);
       };
       if (stage.ready) onReady();
       else stage.onReady.add(onReady);
@@ -116,7 +117,7 @@ export default function IntroSection() {
       const skip = () => {
         if (stage.ready && !plain) {
           if (opening.paused()) {
-            start.pause();
+            whenCounted(null);
             play();
           }
           opening.timeScale(5);
@@ -129,6 +130,7 @@ export default function IntroSection() {
 
       return () => {
         window.clearTimeout(limit);
+        whenCounted(null);
         document.removeEventListener("visibilitychange", startLimit);
         stage.onReady.delete(onReady);
         stage.onFail.delete(onFail);

@@ -116,7 +116,7 @@
         overflow: visible;
         fill: none;
         stroke: #4fe0c6;
-        animation: loader-turn 1.4s linear infinite;
+        animation: loader-turn 1.75s linear infinite;
       }
       #loader [data-count] {
         background: linear-gradient(90deg, #4fe0c6, #ffb347);
@@ -159,9 +159,9 @@
     <div id="loader" aria-hidden="true">
       <div class="glow"></div>
       <div class="dust"></div>
-      <div class="hoop" style="--color: #4fe0c6; --tilt: 70deg; --size: 1.75; --sway: 5s; --orbit: 2.2s"><div><i></i></div></div>
-      <div class="hoop" style="--color: #ffb347; --tilt: 64deg; --size: 1.45; --sway: 4s; --orbit: 1.7s; --way: reverse"><div><i></i></div></div>
-      <div class="hoop" style="--color: #edebe4; --tilt: 56deg; --size: 1.2; --sway: 7s; --orbit: 2.8s"><div><i></i></div></div>
+      <div class="hoop" style="--color: #4fe0c6; --tilt: 70deg; --size: 1.75; --sway: 6s; --orbit: 2.7s"><div><i></i></div></div>
+      <div class="hoop" style="--color: #ffb347; --tilt: 64deg; --size: 1.45; --sway: 5s; --orbit: 2.1s; --way: reverse"><div><i></i></div></div>
+      <div class="hoop" style="--color: #edebe4; --tilt: 56deg; --size: 1.2; --sway: 8.5s; --orbit: 3.4s"><div><i></i></div></div>
       <svg viewBox="0 0 100 100">
         <circle cx="50" cy="50" r="50" stroke-opacity="0.16" />
         <circle data-arc cx="50" cy="50" r="50" pathLength="100" stroke-dasharray="6 100" />
@@ -172,7 +172,7 @@
       // Negative delays, so the dust is already streaming in the first frame.
       for (let i = 0; i < 54; i++) {
         const mote = document.createElement("i");
-        const time = 1.6 + Math.random() * 1.4;
+        const time = 2 + Math.random() * 1.7;
         mote.style.cssText = `--color:${["#4fe0c6", "#ffb347", "#edebe4"][i % 3]};--from:${i * 137.5}deg;--time:${time}s;--delay:${-Math.random() * time}s`;
         document.querySelector("#loader .dust").append(mote);
       }
