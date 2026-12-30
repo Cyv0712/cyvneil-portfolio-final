@@ -4,8 +4,8 @@ import { startScrolling } from "./lib/scroll";
 import { tier } from "./lib/tier";
 import ParticleStage from "./three/ParticleStage";
 import IntroSection from "./sections/IntroSection";
-import ServicesSection from "./sections/ServicesSection";
 import ProjectsSection from "./sections/ProjectsSection";
+import ServicesSection from "./sections/ServicesSection";
 import ResultsSection from "./sections/ResultsSection";
 import ExperienceSection from "./sections/ExperienceSection";
 import HowItWorksSection from "./sections/HowItWorksSection";
@@ -21,8 +21,8 @@ export default function App() {
       {tier !== "static" && <ParticleStage />}
       <div className="relative z-10">
         <IntroSection />
-        <ServicesSection />
         <ProjectsSection />
+        <ServicesSection />
         <ResultsSection />
         <ExperienceSection />
         <HowItWorksSection />

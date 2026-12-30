@@ -75,31 +75,6 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "f15-showcase",
-    title: "F-15E Strike Eagle",
-    category: "3D Showcase",
-    description:
-      "Scroll-driven 3D showcase of the F-15E fighter jet: airframe, performance figures, weapon loadouts, and launch and flare sequences.",
-    liveUrl: "https://f15-showcase.vercel.app",
-    tech: ["React", "Three.js", "React Three Fiber", "Tailwind CSS", "Motion", "Vite"],
-    image: shot("f15-showcase.webp", 1440),
-    imagePosition: "25% center",
-  },
-  {
-    slug: "jett-lau-done-deal",
-    title: "Jett Lau Done Deal",
-    category: "Client",
-    description:
-      "Big-bike inventory site with a strong brand story and one-tap inquiries over WhatsApp, Viber, or Messenger.",
-    liveUrl: "https://jettlaudonedeal.com",
-    repoUrl: "https://github.com/Cyv0712/jett-lau-done-deal",
-    tech: ["React 19", "Vite", "Node.js", "Express", "MongoDB", "Cloudinary"],
-    aiTools: ["Claude", "Gemini", "Google AI Studio"],
-    aiNote: "AI-assisted, site was live within 2 weeks",
-    image: shot("jett-lau-done-deal.webp", 1024),
-    imagePosition: "22% top",
-  },
-  {
     slug: "hjc-helmets",
     title: "HJC Helmets",
     category: "Concept",
@@ -123,6 +98,31 @@ export const projects: Project[] = [
       licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
       changes: "cropped and darkened",
     },
+  },
+  {
+    slug: "f15-showcase",
+    title: "F-15E Strike Eagle",
+    category: "3D Showcase",
+    description:
+      "Scroll-driven 3D showcase of the F-15E fighter jet: airframe, performance figures, weapon loadouts, and launch and flare sequences.",
+    liveUrl: "https://f15-showcase.vercel.app",
+    tech: ["React", "Three.js", "React Three Fiber", "Tailwind CSS", "Motion", "Vite"],
+    image: shot("f15-showcase.webp", 1440),
+    imagePosition: "25% center",
+  },
+  {
+    slug: "jett-lau-done-deal",
+    title: "Jett Lau Done Deal",
+    category: "Client",
+    description:
+      "Big-bike inventory site with a strong brand story and one-tap inquiries over WhatsApp, Viber, or Messenger.",
+    liveUrl: "https://jettlaudonedeal.com",
+    repoUrl: "https://github.com/Cyv0712/jett-lau-done-deal",
+    tech: ["React 19", "Vite", "Node.js", "Express", "MongoDB", "Cloudinary"],
+    aiTools: ["Claude", "Gemini", "Google AI Studio"],
+    aiNote: "AI-assisted, site was live within 2 weeks",
+    image: shot("jett-lau-done-deal.webp", 1024),
+    imagePosition: "22% top",
   },
   {
     slug: "barangay-talamban-case-management-system",
