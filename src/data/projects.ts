@@ -16,7 +16,7 @@ export interface Project {
   aiTools?: string[];
   /** Heading for the AI tile, e.g. how fast it shipped. Defaults to "AI-assisted". */
   aiNote?: string;
-  /** What we were responsible for, shown prominently */
+  /** My own part in a team project, shown prominently. Matches the role in experience.ts. */
   ownership?: { statement: string; areas: string[] };
   /** A measured result, linked to the results section */
   result?: string;
@@ -24,6 +24,8 @@ export interface Project {
   demo?: boolean;
   /** Extra screenshots, shown only in the marquee */
   gallery?: Shot[];
+  /** For a photo by someone else in the screenshots. Its licence may require this to stay visible. */
+  credit?: { photo: string; url: string; author: string; licence: string; licenceUrl: string; changes: string };
 }
 
 export const projects: Project[] = [
@@ -36,17 +38,14 @@ export const projects: Project[] = [
     liveUrl: "https://www.barkbuildings.com",
     tech: ["React", "TypeScript", "GraphQL", ".NET", "gRPC", "Neo4j", "PostgreSQL", "Redis", "Kubernetes"],
     ownership: {
-      statement: "We didn’t just ship features. We owned them end to end.",
+      statement: "I took features from requirements to release.",
       areas: [
-        "Front end",
-        "Back end",
-        "API integration",
-        "Document parser",
-        "MCP",
-        "Everfur integration",
-        "Testing",
-        "Playwright",
-        "Bug fixes",
+        "AI document parser",
+        "MCP tools for staff",
+        "Resident portal redesign",
+        "Compliance rules",
+        "Everfur and Google Maps",
+        "Cross-browser tests",
       ],
     },
     image: shot("bark-buildings.webp", 1440),
@@ -99,6 +98,31 @@ export const projects: Project[] = [
     aiNote: "AI-assisted, site was live within 2 weeks",
     image: shot("jett-lau-done-deal.webp", 1024),
     imagePosition: "22% top",
+  },
+  {
+    slug: "hjc-helmets",
+    title: "HJC Helmets",
+    category: "Concept",
+    description:
+      "Concept helmet store, not affiliated with HJC, on a custom WordPress and WooCommerce theme. It has 102 helmets, filters that stay in view, and search that understands colors, sizes and small typos.",
+    repoUrl: "https://github.com/Cyv0712/hjc-helmets",
+    tech: ["WordPress", "WooCommerce", "PHP", "JavaScript", "CSS", "GSAP"],
+    aiTools: ["Claude"],
+    image: shot("hjc-helmets-home.webp", 1440),
+    imagePosition: "center",
+    gallery: [
+      shot("hjc-helmets-store.webp", 1440),
+      shot("hjc-helmets-helmet.webp", 1440),
+      shot("hjc-helmets-search.webp", 1440),
+    ],
+    credit: {
+      photo: "Fabio Quartararo, MotoGP Austria 2026",
+      url: "https://commons.wikimedia.org/wiki/File:MotoGP_2026_Austria_Nr._20_Quartararo_%282%29.jpg",
+      author: "Lukas Raich",
+      licence: "CC BY-SA 4.0",
+      licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      changes: "cropped and darkened",
+    },
   },
   {
     slug: "barangay-talamban-case-management-system",

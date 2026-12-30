@@ -15,7 +15,7 @@ export const experience: Role[] = [
     company: "FirstCode.ai",
     dates: "July 2026 – December 2026",
     summary:
-      "One of the main developers on Bark Buildings, a pet management platform for apartment communities: 600+ commits and 250+ completed tickets across 6 repositories in under six months.",
+      "One of the main developers on Bark Buildings, a pet management platform for apartment communities: 600+ commits and 300+ completed tickets across 6 repositories in under six months.",
     groups: [
       {
         heading: "AI",

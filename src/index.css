@@ -1,7 +1,18 @@
 @import "tailwindcss";
 
-/* Only the peso sign, cut from the font's 19 KB latin-ext file, which nothing else here needs.
-   It is small enough to be built into the styles. */
+/* Only the peso sign, cut from Bricolage's 19 KB latin-ext file, which nothing else here needs.
+   It is small enough to be built into the styles. Instrument Sans has no peso sign, so it borrows this one:
+   otherwise the browser downloads its latin-ext file too, only to fall back to a system font. */
+@font-face {
+  font-family: "Instrument Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  /* The same range as the rest of the family, or browsers treat it as a separate font. */
+  font-weight: 400 700;
+  src: url("./assets/fonts/bricolage-grotesque-peso.woff2") format("woff2-variations");
+  unicode-range: U+20B1;
+}
+
 @font-face {
   font-family: "Bricolage Grotesque Variable";
   font-style: normal;

@@ -3,7 +3,12 @@ export const site = {
   firstName: "Cyvneil",
   fullName: "Cyvneil Gleine Enriquez",
   role: "Full-Stack Developer",
-  tagline: "a full-stack developer who pairs solid engineering with AI-assisted workflows",
+  /** The first thing people read, so it leads with results. The middle part links to how the figure is counted. */
+  intro: {
+    before: "Full-stack developer. I built a motorcycle shop’s site that influenced ",
+    result: "₱23.2M in sales value",
+    after: ", and I’ve shipped over 300 tickets on a live product.",
+  },
   about:
     "I'm a full-stack developer who builds web apps end to end, from polished interfaces to the APIs, databases, and deployments behind them. I pick up new technologies quickly and adapt to whatever the project needs, pairing solid engineering with AI-assisted workflows to ship fast without cutting corners. Let's build something great together!",
   location: "Cebu City, Philippines",

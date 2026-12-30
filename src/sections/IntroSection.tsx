@@ -8,9 +8,9 @@ import { tier } from "../lib/tier";
 
 const animated = tier !== "static";
 
-function ContactLink() {
+function ContactLink({ className = "button-primary" }: { className?: string }) {
   return (
-    <a href="#contact" className="button-primary">
+    <a href="#contact" className={className}>
       Contact Me
     </a>
   );
@@ -205,9 +205,9 @@ export default function IntroSection() {
 
   return (
     <div ref={root} data-stage className={`relative ${animated ? "h-svh overflow-hidden" : ""}`}>
-      <header className={`hero-layer ${layer} page-x flex flex-col justify-end pb-8 md:pb-12`}>
+      <header className={`hero-layer ${layer} page-x flex flex-col justify-end pb-6 md:pb-12`}>
         {animated && <SystemDiagram />}
-        <div className="flex flex-col gap-6 md:gap-10">
+        <div className="flex flex-col gap-5 md:gap-10">
           <h1 className="display text-[clamp(3rem,min(19vw,28svh),17rem)] leading-[0.86]">
             <span data-particle-text className="block w-max">
               Hi, I&rsquo;m
@@ -216,11 +216,26 @@ export default function IntroSection() {
               {site.firstName}
             </span>
           </h1>
-          <div className="hero-copy flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
-            <p className="max-w-md text-lg leading-snug text-bone/80 md:text-2xl">
-              {site.tagline.charAt(0).toUpperCase() + site.tagline.slice(1)}
+          {/* Every extra line pushes the name up into the diagram, so on short, wide windows this stays low:
+              smaller words, with the buttons beside them. */}
+          <div className="hero-copy flex flex-col items-start justify-between gap-4 md:gap-5 lg:flex-row lg:items-end md:landscape:flex-row md:landscape:items-end">
+            <p className="max-w-2xl text-pretty leading-snug text-bone/80 sm:text-lg md:portrait:text-2xl min-[1200px]:text-2xl">
+              {site.intro.before}
+              <a href="#results" className="text-bone underline decoration-mango underline-offset-4 hover:text-mango">
+                {site.intro.result}
+              </a>
+              {site.intro.after}
             </p>
-            <ContactLink />
+            {/* On phones they share the width, so that all three fit on one line and the diagram keeps its room. */}
+            <div className="flex w-full shrink-0 flex-wrap gap-2 *:grow *:justify-center *:px-2 sm:w-auto sm:gap-3 sm:*:grow-0 sm:*:px-6">
+              <a href="#projects" className="button-primary">
+                See my work
+              </a>
+              <a href={site.resume} target="_blank" rel="noopener" className="button-ghost">
+                Resume
+              </a>
+              <ContactLink className="button-ghost max-[350px]:hidden" />
+            </div>
           </div>
         </div>
       </header>

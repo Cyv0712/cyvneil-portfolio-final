@@ -1,65 +1,57 @@
-# Cyvneil Enriquez — Full Stack Developer Portfolio
+# Cyvneil Enriquez: Developer Portfolio
 
-A premium, highly interactive, space-themed developer portfolio showcase. This site features customized canvas particles, real-time interactive physics models, customized scene telemetry configuration, and fluid animations.
+My portfolio site, live at [cyvneilenriquez.cloud](https://www.cyvneilenriquez.cloud).
 
----
+The page is one long scroll over a particle scene. The particles write my name, draw a small booking system, form my portrait and trace the shapes behind each section.
 
-## 🚀 Key Features
+## What's on it
 
-- **Interactive Starfield Canvas**: Dynamic background star particle simulation with custom theme presets, twinkle speeds, star densities, and responsive cursor parallax.
-- **Custom Interactive Scene Playground**: Collapse-expandable UI panel allowing real-time personalization of the site's environment (Theme, Star density, Speed, Parallax Strength, and customized Vimeo/Mixkit video backdrop overrides).
-- **Quantum Orbital Gyroscope Canvas**: Interactive, draggable 3D gyroscope displaying the core developer tech stack in the hero/skills sections.
-- **Interactive Projects Ledger**: Cyber-telemetry lists displaying selected production work with full HUD-style project inspection drawers.
-- **My Journey Timeline**: A fluid, responsive alternating milestone log animated using GSAP ScrollTrigger, featuring custom layouts for mobile/tablet resolutions.
-- **Star Cursor Trails**: Multi-colored responsive cursor particle emitter.
+- **Opening:** a loader made of spinning hoops that turns into the particles and bursts into the name.
+- **Projects:** client, team, thesis and concept work, with screenshots you can step through.
+- **Try it here:** a small working copy of the Katingin Bikes inventory, with search, filters and an inquiry form. It runs on made-up bikes and sends nothing.
+- **Results:** figures from the Katingin Bikes dashboard, with a note on how they are counted.
+- **Follow a click:** what happens, step by step, when a buyer asks about a bike.
+- **Experience, tools, a client review and contact details,** plus a resume to download.
 
----
+## Slow connections and weak devices
 
-## 🛠️ Built With
+- The styles are built into the HTML, and the particle scene downloads alongside the page.
+- Phones and low-power devices get fewer particles. If frames keep dropping, the canvas lowers its quality until they stop.
+- With reduced motion turned on, on very short screens or without WebGL 2, it is a plain page with no particle scene to download.
+- If the particles fail to load or the graphics context is lost, the headings show as normal text.
 
-- **Framework**: [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
-- **Build Tool**: [Vite](https://vite.dev/)
-- **Animations**: [GSAP (GreenSock)](https://gsap.com/) & [Motion (Framer Motion)](https://motion.dev/)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
-- **Icons**: [Lucide React](https://lucide.dev/)
+## Built with
 
----
+React 19, TypeScript, Vite, Tailwind CSS 4, three.js, GSAP with ScrollTrigger, and Lenis. Hosted on Vercel.
 
-## 💻 Projects Showcased
+## Run it locally
 
-1. **Katingin Bikes**: Inventory management site and admin panel for a pre-owned motorcycle shop (Self-Hosted on Hostinger VPS, Umami analytics, Uptime Kuma monitoring, React 19).
-2. **Jett Lau Done Deal**: Big-bike inventory site and client lead platform (React 19, Vite, MongoDB, Cloudinary).
-3. **Barangay Talamban Case Management System**: Thesis project case management and automated CI/CD pipeline deployment (Vue.js, Docker, GitHub Actions, Hostinger VPS).
-4. **Farm-Desk / FarmJournal**: Internal operational tools and product workflow portals built during my software engineering internship at Farmtri AI (Next.js, TypeScript).
+You need Node.js 20 or newer.
 
----
+```bash
+git clone https://github.com/Cyv0712/cyvneil-portfolio-final.git
+cd cyvneil-portfolio-final
+npm install
+npm run dev
+```
 
-## ⚡ Getting Started (Run Locally)
+Then open http://localhost:3000.
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v18 or higher recommended)
-- `npm` or `yarn`
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the development server |
+| `npm run lint` | Checks the types |
+| `npm run build` | Builds the site into `dist/` |
+| `npm run preview` | Serves the built site |
 
-### Installation
+## Where things are
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/Cyv0712/cyvneil-portfolio-final.git
-   cd cyvneil-portfolio-final
-   ```
+| Folder | What's in it |
+|---|---|
+| `src/data` | The words, projects, results and links |
+| `src/sections` | One file for each part of the page |
+| `src/three` | The particle scene and its shapes |
+| `src/lib` | Scrolling, the loader and device checks |
+| `src/demo` | The Katingin Bikes demo |
 
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Start the development server:**
-   ```bash
-   npm run dev
-   ```
-   Open `http://localhost:3001` (or the configured port) in your browser.
-
-4. **Build for production:**
-   ```bash
-   npm run build
-   ```
+Tool logos are from [Devicon](https://devicon.dev) (MIT).

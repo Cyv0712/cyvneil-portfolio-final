@@ -92,7 +92,7 @@ function Spread({ project, reel, eager }: { project: Project; reel: boolean; eag
             <p className="display text-[clamp(1.25rem,min(1.9vw,3.6svh),2rem)] leading-tight">
               {project.ownership.statement}
             </p>
-            <ul aria-label="What we owned" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-lagoon">
+            <ul aria-label="What I built" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-lagoon">
               {project.ownership.areas.map((area) => (
                 <li key={area}>{area}</li>
               ))}
@@ -162,6 +162,19 @@ function Spread({ project, reel, eager }: { project: Project; reel: boolean; eag
                 </button>
               ))}
             </div>
+          )}
+          {project.credit && (
+            <p className="mt-3 text-sm text-bone/60">
+              Photo:{" "}
+              <a href={project.credit.url} target="_blank" rel="noopener noreferrer" className="underline hover:text-mango">
+                {project.credit.photo}
+              </a>{" "}
+              by {project.credit.author},{" "}
+              <a href={project.credit.licenceUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-mango">
+                {project.credit.licence}
+              </a>
+              , {project.credit.changes}
+            </p>
           )}
         </div>
       </div>
