@@ -33,7 +33,6 @@ export default function TestimonialsSection() {
       ref={root}
       id="testimonials"
       data-shape="wave"
-      data-xray="testimonials"
       className="page-x flex min-h-svh flex-col justify-center gap-12 py-24"
     >
       <h2 className="display text-2xl text-mango md:text-3xl">Client Testimonies</h2>

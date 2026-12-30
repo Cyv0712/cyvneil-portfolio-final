@@ -5,7 +5,7 @@ export default function ExperienceSection() {
   const { education } = site;
 
   return (
-    <section id="experience" data-xray="experience" className="page-x flex flex-col gap-20 py-24 md:gap-28">
+    <section id="experience" className="page-x flex flex-col gap-20 py-24 md:gap-28">
       <div className="flex flex-col gap-10">
         <h2 className="display text-[clamp(2.25rem,6vw,5rem)] leading-[0.95]">Experience</h2>
         <ol className="flex flex-col gap-12">

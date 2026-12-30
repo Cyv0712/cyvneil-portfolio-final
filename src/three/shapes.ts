@@ -218,8 +218,8 @@ const forms: Record<string, (r: () => number) => Point> = {
 export function formShape(name: string, width: number, height: number, count: number): Shape {
   // Beside the text on wide screens, above it on narrow ones.
   const wide = width >= 768;
-  const center: [number, number] = wide ? [width * 0.25, 0] : [0, height * 0.2];
-  const radius = wide ? Math.min(width * 0.16, height * 0.3) : Math.min(width * 0.33, height * 0.17);
+  const center: [number, number] = wide ? [width * 0.25, 0] : [0, height * 0.27];
+  const radius = wide ? Math.min(width * 0.16, height * 0.3) : Math.min(width * 0.31, height * 0.145);
   const tilt = 0.38;
   const shape = generate(count, 2.8, (random) => {
     const [x, y, z] = forms[name](random);

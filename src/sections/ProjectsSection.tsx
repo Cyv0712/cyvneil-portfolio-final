@@ -215,7 +215,6 @@ export default function ProjectsSection() {
       ref={root}
       id="projects"
       data-shape="grid"
-      data-xray="projects"
       className={reel ? "h-svh overflow-clip" : ""}
       // Tabbing to an off-screen spread scrolls the reel to it.
       onFocus={(event) => {

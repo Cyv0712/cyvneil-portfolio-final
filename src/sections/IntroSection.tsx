@@ -1,6 +1,8 @@
 import { useRef } from "react";
+import SystemDiagram, { tellStory } from "../components/SystemDiagram";
 import portrait from "../assets/portrait/portrait.webp";
 import { site } from "../data/site";
+import { closeRing, dismissLoader, removeLoader } from "../lib/loader";
 import { anchors, gsap, SplitText, stage, useGSAP } from "../lib/scroll";
 import { tier } from "../lib/tier";
 
@@ -21,30 +23,96 @@ function ContactLink() {
 export default function IntroSection() {
   const root = useRef<HTMLDivElement>(null);
 
-  // Load-in: the particles gather into the name. The real heading stays in the
-  // page, invisible, and only shows if the canvas can't.
+  // The opening, as one shot: the loading ring turns out to be the particles, opens
+  // into a galaxy, collapses, and bursts out as the name. The real heading stays in
+  // the page, invisible, and only shows if the canvas can't.
   useGSAP(
     () => {
       if (!animated) return;
+      const copy = gsap.utils.toArray<HTMLElement>(".hero-copy > *");
       gsap.set("h1", { opacity: 0 });
+      gsap.set(copy, { opacity: 0, y: 24 });
+      gsap.set(stage, { arrive: 0, open: 0, spin: 0, fall: 0, intro: 0 });
 
-      const intro = gsap.fromTo(stage, { intro: 0 }, { intro: 1, duration: 1.8, ease: "power1.inOut", paused: true });
-      const fallback = gsap.delayedCall(2.5, () => gsap.to("h1", { opacity: 1, duration: 0.6 }));
-      const play = () => {
-        fallback.kill();
-        gsap.set("h1", { opacity: 0 });
-        intro.play();
+      const system = root.current!.querySelector<HTMLElement>("[data-system]")!;
+      const story = tellStory(system);
+      const opening = gsap
+        .timeline({
+          paused: true,
+          onComplete: () => {
+            removeLoader();
+            story.play();
+          },
+        })
+        .add(closeRing())
+        .to(stage, { arrive: 1, duration: 0.15, ease: "none" }, 0.5)
+        .to(stage, { spin: 8, duration: 1.5, ease: "power1.in" }, 0.5)
+        .to(stage, { open: 1, duration: 0.85, ease: "power2.inOut" }, 0.65)
+        .to(stage, { fall: 1, duration: 0.65, ease: "none" }, 1.35)
+        .to(stage, { intro: 1, duration: 1.35, ease: "none" }, 1.92)
+        .to(copy, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.1 }, 2.6)
+        // Its labels mean nothing without the particles, so only the paths that have them show it.
+        .to(system, { opacity: 1, duration: 0.5 }, 2.75);
+
+      // Nobody waits for the show: without particles the page appears as plain text.
+      let plain = false;
+      let limit = 0;
+      const showPlain = () => {
+        if (plain || opening.time() > 0) return;
+        plain = true;
+        dismissLoader();
+        gsap.to(["h1", ...copy], { opacity: 1, y: 0, duration: 0.5 });
       };
-      if (stage.ready) play();
-      else stage.onReady.add(play);
+      // Five seconds from the start of the visit, so a slow connection isn't made to wait twice.
+      // A tab opened in the background only starts counting once someone looks at it.
+      const startLimit = () => {
+        if (!document.hidden) limit ||= window.setTimeout(showPlain, Math.max(1500, 5000 - performance.now()));
+      };
+      startLimit();
+      document.addEventListener("visibilitychange", startLimit);
 
-      const skip = () => intro.progress() < 1 && stage.ready && intro.progress(1);
+      const play = () => {
+        window.clearTimeout(limit);
+        if (plain) {
+          // Too late for the opening, so just trade the heading for its particles.
+          gsap.set(stage, { intro: 1 });
+          gsap.to(stage, { arrive: 1, duration: 0.5 });
+          gsap.to("h1", { opacity: 0, duration: 0.5 });
+          gsap.to(system, { opacity: 1, duration: 0.5, onComplete: () => void story.play() });
+        } else {
+          opening.play();
+        }
+      };
+      // Building the scene blocks the page for a moment. Starting a beat later keeps that out of the animation.
+      const start = gsap.delayedCall(0.1, play).pause();
+      // On a fast connection it also waits until 1.2s into the visit, or the loader would be gone before it's seen.
+      const onReady = () => void start.delay(Math.max(0.1, 1.2 - performance.now() / 1000)).restart(true);
+      if (stage.ready) onReady();
+      else stage.onReady.add(onReady);
+      stage.onFail.add(showPlain);
+
+      // Any input hurries it along.
+      const skip = () => {
+        if (stage.ready && !plain) {
+          if (opening.paused()) {
+            start.pause();
+            play();
+          }
+          opening.timeScale(5);
+        } else showPlain();
+      };
+      const onScroll = () => window.scrollY > 10 && skip();
       const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
       events.forEach((e) => window.addEventListener(e, skip, { passive: true }));
+      window.addEventListener("scroll", onScroll, { passive: true });
 
       return () => {
-        stage.onReady.delete(play);
+        window.clearTimeout(limit);
+        document.removeEventListener("visibilitychange", startLimit);
+        stage.onReady.delete(onReady);
+        stage.onFail.delete(showPlain);
         events.forEach((e) => window.removeEventListener(e, skip));
+        window.removeEventListener("scroll", onScroll);
       };
     },
     { scope: root },
@@ -114,8 +182,9 @@ export default function IntroSection() {
   const layer = animated ? "absolute inset-0" : "min-h-svh";
 
   return (
-    <div ref={root} data-stage data-xray="intro" className={`relative ${animated ? "h-svh overflow-hidden" : ""}`}>
+    <div ref={root} data-stage className={`relative ${animated ? "h-svh overflow-hidden" : ""}`}>
       <header className={`hero-layer ${layer} page-x flex flex-col justify-end pb-8 md:pb-12`}>
+        {animated && <SystemDiagram />}
         <div className="flex flex-col gap-6 md:gap-10">
           <h1 className="display text-[clamp(3rem,min(19vw,28svh),17rem)] leading-[0.86]">
             <span data-particle-text className="block w-max">
@@ -125,7 +194,7 @@ export default function IntroSection() {
               {site.firstName}
             </span>
           </h1>
-          <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
+          <div className="hero-copy flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
             <p className="max-w-md text-lg leading-snug text-bone/80 md:text-2xl">
               {site.tagline.charAt(0).toUpperCase() + site.tagline.slice(1)}
             </p>

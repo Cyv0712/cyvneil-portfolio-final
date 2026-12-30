@@ -49,7 +49,6 @@ export default function TechStackSection() {
     <section
       ref={root}
       data-shape="warp"
-      data-xray="stack"
       className={`page-x relative flex flex-col ${animated ? "h-svh overflow-clip py-8" : "gap-16 py-24"}`}
     >
       <h2 className="display text-2xl text-mango md:text-3xl">Tech Stack</h2>

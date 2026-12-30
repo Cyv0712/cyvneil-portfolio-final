@@ -95,12 +95,6 @@
   .demo-input::placeholder {
     color: rgb(237 235 228 / 0.6);
   }
-
-  /* X-ray mode: outlines take no space, so nothing on the page moves. */
-  .xray [data-xray] :is(h1, h2, h3, p, img, li, figure, .button-primary, .button-ghost):not(:focus-visible) {
-    outline: 1px dashed rgb(79 224 198 / 0.55);
-    outline-offset: 3px;
-  }
 }
 
 /* Keep the scrollbar while a dialog is open: hiding it resizes the page and re-measures every pinned section. */

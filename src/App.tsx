@@ -3,7 +3,6 @@ import { Analytics } from "@vercel/analytics/react";
 import { startScrolling } from "./lib/scroll";
 import { tier } from "./lib/tier";
 import ParticleStage from "./three/ParticleStage";
-import XRay from "./components/XRay";
 import IntroSection from "./sections/IntroSection";
 import ServicesSection from "./sections/ServicesSection";
 import ProjectsSection from "./sections/ProjectsSection";
@@ -31,7 +30,6 @@ export default function App() {
         <TestimonialsSection />
         <ContactSection />
       </div>
-      <XRay />
       <Analytics />
     </main>
   );

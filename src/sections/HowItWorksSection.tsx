@@ -18,7 +18,7 @@ export default function HowItWorksSection() {
   }, [active]);
 
   return (
-    <section id="how-it-works" data-xray="how" className="page-x flex flex-col gap-20 py-24 md:gap-28">
+    <section id="how-it-works" className="page-x flex flex-col gap-20 py-24 md:gap-28">
       <div className="flex flex-col gap-10">
         <div className="flex flex-col items-start gap-5 md:flex-row md:items-end md:justify-between">
           <div className="flex max-w-3xl flex-col gap-4">

@@ -27,7 +27,7 @@ export default function ResultsSection() {
   );
 
   return (
-    <section ref={root} id="results" data-shape="talk" data-xray="results" className="page-x flex min-h-svh flex-col justify-center gap-8 py-20">
+    <section ref={root} id="results" data-shape="talk" className="page-x flex min-h-svh flex-col justify-center gap-8 py-20">
       <h2 className="display text-2xl text-mango md:text-3xl">What the site did for {results.client}</h2>
 
       <div className="flex flex-col gap-3">

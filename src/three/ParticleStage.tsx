@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { loadedTo } from "../lib/loader";
 import { stage } from "../lib/scroll";
 import { tier } from "../lib/tier";
 
@@ -9,23 +10,26 @@ export default function ParticleStage() {
   useEffect(() => {
     let scene: { dispose: () => void } | undefined;
     let cancelled = false;
+    loadedTo(30);
 
     import("./scene")
       .then(async ({ createScene }) => {
         if (cancelled || !ref.current) return;
+        loadedTo(65);
         const count = tier === "full" ? 24000 : 9000;
         const created = createScene(ref.current, count, tier === "full" ? 1.25 : 1.5);
         scene = created;
         await created.start();
-        stage.particles = count;
       })
       // The page is complete without the canvas; the heading falls back on its own.
-      .catch((error) => console.warn("Particle stage unavailable", error));
+      .catch((error) => {
+        console.warn("Particle stage unavailable", error);
+        stage.onFail.forEach((listener) => listener());
+      });
 
     return () => {
       cancelled = true;
       scene?.dispose();
-      stage.particles = 0;
     };
   }, []);
 

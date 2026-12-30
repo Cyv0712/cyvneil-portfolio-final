@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { WandSparkles } from "lucide-react";
+import { CalendarDays, MapPin, Plug, WandSparkles } from "lucide-react";
 import claudeLogo from "../assets/about/claude.svg";
 import geminiLogo from "../assets/about/gemini.svg";
 import cursorLogo from "../assets/about/cursor.svg";
@@ -12,8 +12,19 @@ const DARK_MARKS: Record<string, string> = {
   apollographql: "invert",
   helm: "invert",
   mysql: "brightness-200",
-  neo4j: "brightness-150",
+  // Half black, half blue: this turns the black white and keeps the blue.
+  neo4j: "invert hue-rotate-180",
+  redux: "brightness-150",
   grpc: "brightness-150",
+  threejs: "invert",
+  nextjs: "invert",
+};
+
+/** Services without a mark on Devicon. */
+const ICONS: Record<string, typeof Plug> = {
+  "google calendar": CalendarDays,
+  "google maps": MapPin,
+  mcp: Plug,
 };
 
 interface TechLogoProps {
@@ -32,6 +43,7 @@ export default function TechLogo({ name }: TechLogoProps) {
       ".net": "dotnetcore",
       "gitlab ci": "gitlab",
       apollo: "apollographql",
+      "github actions": "githubactions",
     };
     if (exact[clean]) return exact[clean];
     if (clean.includes("next")) return "nextjs";
@@ -134,6 +146,9 @@ export default function TechLogo({ name }: TechLogoProps) {
   if (lower.includes("stitch")) {
     return <WandSparkles className="w-4 h-4 text-[#8ab4f8] shrink-0" aria-hidden />;
   }
+
+  const Icon = ICONS[lower];
+  if (Icon) return <Icon className="w-4 h-4 text-lagoon shrink-0" aria-hidden />;
 
   // If we know it's a special fallback or if an error loading regular devicon occurs
   if (hasError || ["vercel", "render", "resend", "jspdf", "restful", "api", "hostinger"].some(item => name.toLowerCase().includes(item))) {

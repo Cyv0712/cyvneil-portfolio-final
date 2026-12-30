@@ -22,7 +22,7 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="contact" data-shape="talk" data-xray="contact" className="page-x flex min-h-svh flex-col justify-end gap-8 pb-6 pt-8">
+    <section id="contact" data-shape="talk" className="page-x flex min-h-svh flex-col justify-end gap-8 pb-6 pt-8">
       <h2
         className={`display flex-1 content-center text-[clamp(3.5rem,min(19vw,21svh),18rem)] leading-[0.86] ${
           spelled ? "opacity-0" : ""

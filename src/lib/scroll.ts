@@ -14,16 +14,29 @@ export const stage = {
   /** 0 = name, 1 = portrait */
   mix: 0,
   opacity: 1,
-  /** 0 = scattered, 1 = assembled */
+  /* The opening, in order. Each runs 0 to 1, apart from spin. */
+  /** The particles fade in on top of the loading ring */
+  arrive: 0,
+  /** The ring opens into a galaxy */
+  open: 0,
+  /** How far it has turned, in radians */
+  spin: 0,
+  /** The galaxy falls into its own centre */
+  fall: 0,
+  /** Everything bursts out of that point and lands on the name */
   intro: 0,
+  /** How busy each part of the hero's system is, 0 to 1, in the order SystemDiagram lists them */
+  busy: [0, 0, 0, 0, 0],
+  /** The message on each line out of the backend: how far out it is, and 1 going out, -1 coming in, 0 for none */
+  lines: Array.from({ length: 4 }, () => ({ head: 0, way: 0, reply: 0 })),
   /** Sideways travel of the project reel, in px */
   reel: 0,
   /** Forward travel through the tech stack */
   warp: 0,
-  /** How many particles are being drawn, 0 without a canvas */
-  particles: 0,
   ready: false,
   onReady: new Set<() => void>(),
+  /** The particles could not be loaded at all */
+  onFail: new Set<() => void>(),
 };
 
 /** Where a nav link should land, for sections that aren't at their own offset (pinned ones). */
