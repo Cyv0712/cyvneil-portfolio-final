@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, type IUniform, Points, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 import { stage } from "../lib/scroll";
+import { spread } from "./shapes";
 
 type Point = [number, number, number];
 type Color = [number, number, number];
@@ -111,7 +112,7 @@ const vertexShader = /* glsl */ `
   attribute vec4 aRand;
   // Which node or line this belongs to, and how far along the line it is.
   attribute vec2 aPart;
-  uniform float uIntro, uMix, uTime, uDist, uDpr, uSize;
+  uniform float uIntro, uMix, uTime, uDist, uDpr, uGrain, uSize;
   uniform vec2 uViewport, uPointer, uLean;
   // Middle of the node, and how busy it is.
   uniform vec3 uNodes[${NODES}];
@@ -190,7 +191,7 @@ const vertexShader = /* glsl */ `
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = min(size * uDpr * uDist / max(-mv.z, 1.0), 7.0 * uDpr);
+    gl_PointSize = min(size * uGrain * uDpr * uDist / max(-mv.z, 1.0), 7.0 * uDpr);
   }
 `;
 
@@ -211,26 +212,33 @@ export function createSystem(count: number, shared: Record<string, IUniform>) {
   const position = new Float32Array(count * 3);
   const color = new Float32Array(count * 3);
   const part = new Float32Array(count * 2);
+  const rand = new Float32Array(count * 4);
   const stars = Math.round(count * 0.04);
   const lines = Math.round(count * 0.14);
+  // Spread through the buffer, so drawing only the first part of it thins everything evenly.
+  const slot = spread(count);
   for (let i = 0; i < count; i++) {
+    const at = slot(i);
     if (i < stars) {
-      part[i * 2] = STAR;
+      part[at * 2] = STAR;
     } else if (i < stars + lines) {
-      part.set([NODES + (i % LINKS), Math.random()], i * 2);
+      part.set([NODES + (i % LINKS), Math.random()], at * 2);
     } else {
       const node = i % NODES;
-      const [at, tint] = shapes[node](Math.random);
-      position.set(at, i * 3);
-      color.set(tint, i * 3);
-      part[i * 2] = node;
+      const [place, tint] = shapes[node](Math.random);
+      position.set(place, at * 3);
+      color.set(tint, at * 3);
+      part[at * 2] = node;
     }
   }
   const geometry = new BufferGeometry();
+  for (let i = 0; i < count; i++) {
+    for (let k = 0; k < 4; k++) rand[slot(i) * 4 + k] = Math.random();
+  }
   geometry.setAttribute("position", new BufferAttribute(position, 3));
   geometry.setAttribute("aColor", new BufferAttribute(color, 3));
   geometry.setAttribute("aPart", new BufferAttribute(part, 2));
-  geometry.setAttribute("aRand", new BufferAttribute(Float32Array.from({ length: count * 4 }, Math.random), 4));
+  geometry.setAttribute("aRand", new BufferAttribute(rand, 4));
 
   const vectors = (length: number) => Array.from({ length }, () => new Vector3());
   const own = {
@@ -288,6 +296,10 @@ export function createSystem(count: number, shared: Record<string, IUniform>) {
         const { head, way, reply } = stage.lines[i];
         link.set(head, way, reply);
       });
+    },
+    /** Draws only this share of the particles. */
+    thin(share: number) {
+      geometry.setDrawRange(0, Math.round(count * share));
     },
     dispose() {
       geometry.dispose();

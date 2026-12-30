@@ -3,6 +3,11 @@ import { loadedTo } from "../lib/loader";
 import { stage } from "../lib/scroll";
 import { tier } from "../lib/tier";
 
+// Asked for straight away, so it is ready to run by the time the page is in place.
+const loading = tier === "static" ? undefined : import("./scene");
+// Failures are dealt with below, once there is a page to fall back to.
+loading?.catch(() => {});
+
 /** The one canvas behind the page. three.js loads separately so text never waits on it. */
 export default function ParticleStage() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -12,9 +17,10 @@ export default function ParticleStage() {
     let cancelled = false;
     loadedTo(30);
 
-    import("./scene")
-      .then(async ({ createScene }) => {
+    loading
+      ?.then(async ({ createScene }) => {
         if (cancelled || !ref.current) return;
+        stage.arrived = true;
         loadedTo(65);
         const count = tier === "full" ? 24000 : 9000;
         const created = createScene(ref.current, count, tier === "full" ? 1.25 : 1.5);

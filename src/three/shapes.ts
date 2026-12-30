@@ -16,12 +16,19 @@ export interface Shape {
   wave?: boolean;
 }
 
-interface Pixel {
-  x: number;
-  y: number;
-  r: number;
-  g: number;
-  b: number;
+/** Sampled pixels: where each one is on the canvas, and its colour from 0 to 255. */
+interface Pixels {
+  length: number;
+  at: Float64Array;
+  rgb: Float64Array;
+}
+
+/** The part of the canvas that gets drawn on, in whole pixels. */
+interface Area {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 }
 
 const LAGOON = [79, 224, 198];
@@ -37,6 +44,22 @@ function seeded(seed = 7) {
   };
 }
 
+/**
+ * Gives every index its own slot, with neighbours landing far apart, so the first
+ * part of a buffer is an even share of the whole. The step is a prime no count divides by.
+ */
+export const spread = (count: number) => (i: number) => (i * 7919) % count;
+
+/** The whole-pixel box around some rectangles, kept on the canvas. */
+function around(rects: DOMRect[], origin: DOMRect, margin: number, width: number, height: number): Area {
+  const clampTo = (v: number, most: number) => Math.min(most, Math.max(0, v));
+  const left = clampTo(Math.floor(Math.min(...rects.map((r) => r.left)) - origin.left - margin), width - 1);
+  const top = clampTo(Math.floor(Math.min(...rects.map((r) => r.top)) - origin.top - margin), height - 1);
+  const right = clampTo(Math.ceil(Math.max(...rects.map((r) => r.right)) - origin.left + margin), width);
+  const bottom = clampTo(Math.ceil(Math.max(...rects.map((r) => r.bottom)) - origin.top + margin), height);
+  return { left, top, width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
+}
+
 function context(width: number, height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(width));
@@ -44,44 +67,64 @@ function context(width: number, height: number) {
   return canvas.getContext("2d", { willReadFrequently: true })!;
 }
 
-/** Opaque pixels on a grid sized so that roughly `count` of them are returned. */
-function sample(ctx: CanvasRenderingContext2D, count: number, dither = false) {
+/** Opaque pixels on a grid sized so that roughly `count` of them are returned. Only `area` is read. */
+function sample(ctx: CanvasRenderingContext2D, area: Area, count: number, dither = false) {
   const { width, height } = ctx.canvas;
-  const { data } = ctx.getImageData(0, 0, width, height);
+  const { data } = ctx.getImageData(area.left, area.top, area.width, area.height);
   let opaque = 0;
   for (let i = 3; i < data.length; i += 4) if (data[i] > 128) opaque++;
   const step = Math.max(1, Math.sqrt(opaque / count));
-  const pixels: Pixel[] = [];
+  const most = Math.ceil(area.width / step + 1) * Math.ceil(area.height / step + 1);
+  const pixels: Pixels = { length: 0, at: new Float64Array(most * 2), rgb: new Float64Array(most * 3) };
   const random = seeded(11);
+  // The grid covers the whole screen, so what lands on it doesn't depend on the area.
   for (let y = 0; y < height; y += step) {
+    const row = Math.floor(y) - area.top;
+    const inRows = row >= 0 && row < area.height;
+    if (!inRows && !dither) continue;
     for (let x = 0; x < width; x += step) {
-      const i = (Math.floor(y) * width + Math.floor(x)) * 4;
       // Dithering turns a soft alpha edge into thinning particles instead of a hard cut.
-      if (data[i + 3] > (dither ? random() * 255 : 128)) pixels.push({ x, y, r: data[i], g: data[i + 1], b: data[i + 2] });
+      const least = dither ? random() * 255 : 128;
+      const column = Math.floor(x) - area.left;
+      if (!inRows || column < 0 || column >= area.width) continue;
+      const i = (row * area.width + column) * 4;
+      if (data[i + 3] <= least) continue;
+      const n = pixels.length++;
+      pixels.at[n * 2] = x;
+      pixels.at[n * 2 + 1] = y;
+      for (let k = 0; k < 3; k++) pixels.rgb[n * 3 + k] = data[i + k];
     }
   }
   return { pixels, step };
 }
 
 /** Exactly `count` particles, repeating or thinning the sampled pixels. */
-function fill(pixels: Pixel[], count: number, width: number, height: number, pointSize: number): Shape {
+function fill(pixels: Pixels, count: number, width: number, height: number, pointSize: number): Shape {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
+  const { length, at, rgb } = pixels;
   // Shuffled so each particle travels to an unrelated spot, which reads as a swarm.
   const random = seeded();
-  for (let i = pixels.length - 1; i > 0; i--) {
+  const order = Uint32Array.from({ length }, (_, i) => i);
+  for (let i = length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
-    [pixels[i], pixels[j]] = [pixels[j], pixels[i]];
+    const other = order[j];
+    order[j] = order[i];
+    order[i] = other;
   }
-  for (let i = 0; i < count && pixels.length; i++) {
-    const p = pixels[i % pixels.length];
-    positions.set([p.x - width / 2, height / 2 - p.y, 0], i * 3);
-    colors.set([p.r / 255, p.g / 255, p.b / 255], i * 3);
+  for (let i = 0; i < count && length; i++) {
+    const p = order[i % length];
+    positions[i * 3] = at[p * 2] - width / 2;
+    positions[i * 3 + 1] = height / 2 - at[p * 2 + 1];
+    for (let k = 0; k < 3; k++) colors[i * 3 + k] = rgb[p * 3 + k] / 255;
   }
   return { positions, colors, pointSize };
 }
 
 export function textShape(lines: HTMLElement[], origin: DOMRect, width: number, height: number, count: number) {
+  // Letters can reach past their tightly set lines, so leave room around them.
+  const margin = Math.max(...lines.map((line) => parseFloat(getComputedStyle(line).fontSize))) * 0.5;
+  const area = around(lines.map((line) => line.getBoundingClientRect()), origin, margin, width, height);
   const ctx = context(width, height);
   for (const line of lines) {
     const style = getComputedStyle(line);
@@ -96,20 +139,22 @@ export function textShape(lines: HTMLElement[], origin: DOMRect, width: number, 
     const baseline = rect.top - origin.top + (rect.height - box) / 2 + ascent;
     ctx.fillText(text, rect.left - origin.left, baseline);
   }
-  const { pixels, step } = sample(ctx, count);
+  const { pixels, step } = sample(ctx, area, count);
   // Lagoon on the left running into mango on the right.
-  const right = Math.max(1, ...pixels.map((p) => p.x));
-  for (const p of pixels) {
-    const t = p.x / right;
-    [p.r, p.g, p.b] = LAGOON.map((c, i) => c + (MANGO[i] - c) * t);
+  let right = 1;
+  for (let i = 0; i < pixels.length; i++) right = Math.max(right, pixels.at[i * 2]);
+  for (let i = 0; i < pixels.length; i++) {
+    const t = pixels.at[i * 2] / right;
+    for (let k = 0; k < 3; k++) pixels.rgb[i * 3 + k] = LAGOON[k] + (MANGO[k] - LAGOON[k]) * t;
   }
   return fill(pixels, count, width, height, Math.min(3.8, Math.max(1.8, step * 0.85)));
 }
 
 /** Mirrors the photo's CSS: object-contain, object-bottom, faded out at the foot. */
 export function photoShape(img: HTMLImageElement, origin: DOMRect, width: number, height: number, count: number) {
-  const ctx = context(width, height);
   const rect = img.getBoundingClientRect();
+  const area = around([rect], origin, 1, width, height);
+  const ctx = context(width, height);
   const scale = Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
   const w = img.naturalWidth * scale;
   const h = img.naturalHeight * scale;
@@ -122,13 +167,10 @@ export function photoShape(img: HTMLImageElement, origin: DOMRect, width: number
   fade.addColorStop(1, "transparent");
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, width, height);
-  const { pixels, step } = sample(ctx, count, true);
+  const { pixels, step } = sample(ctx, area, count, true);
   // Lift the darks so the black gown still shows against the dark background.
-  for (const p of pixels) {
-    p.r = p.r * 0.85 + 34;
-    p.g = p.g * 0.85 + 40;
-    p.b = p.b * 0.85 + 62;
-  }
+  const lift = [34, 40, 62];
+  for (let i = 0; i < pixels.length * 3; i++) pixels.rgb[i] = pixels.rgb[i] * 0.85 + lift[i % 3];
   return fill(pixels, count, width, height, step * 1.25);
 }
 
@@ -260,11 +302,12 @@ export function warpShape(width: number, height: number, count: number): Shape {
 export function waveShape(width: number, height: number, count: number): Shape {
   const columns = Math.round(Math.sqrt(count * 2.4));
   const rows = Math.floor(count / columns);
-  let i = 0;
+  const slot = spread(count);
+  let n = 0;
   const shape = generate(count, 2.2, () => {
+    const i = slot(n++);
     const x = ((i % columns) / columns - 0.5) * width * 2.4;
     const z = -((Math.floor(i / columns) % rows) / rows) * 2200 + 200;
-    i++;
     return [[x, -height * 0.47, z], mixColor((x / width) * 0.6 + 0.5)];
   });
   return { ...shape, wave: true };

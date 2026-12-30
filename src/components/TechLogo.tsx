@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { CalendarDays, MapPin, Plug, WandSparkles } from "lucide-react";
 import claudeLogo from "../assets/about/claude.svg";
 import geminiLogo from "../assets/about/gemini.svg";
@@ -6,6 +5,9 @@ import cursorLogo from "../assets/about/cursor.svg";
 import grokLogo from "../assets/about/grok.svg";
 import v0Logo from "../assets/about/v0.svg";
 import aiStudioLogo from "../assets/about/aistudio.svg";
+
+/** Marks from Devicon (MIT), by its names. A technology without a file here gets a letter badge. */
+const LOGOS = import.meta.glob<string>("../assets/logos/*.svg", { eager: true, query: "?no-inline", import: "default" });
 
 const DARK_MARKS: Record<string, string> = {
   express: "invert",
@@ -32,8 +34,6 @@ interface TechLogoProps {
 }
 
 export default function TechLogo({ name }: TechLogoProps) {
-  const [hasError, setHasError] = useState(false);
-
   // Mapped Slugs for Devicon to ensure 100% correct matching
   const getSlug = (techName: string): string => {
     const clean = techName.toLowerCase().trim();
@@ -150,22 +150,17 @@ export default function TechLogo({ name }: TechLogoProps) {
   const Icon = ICONS[lower];
   if (Icon) return <Icon className="w-4 h-4 text-lagoon shrink-0" aria-hidden />;
 
-  // If we know it's a special fallback or if an error loading regular devicon occurs
-  if (hasError || ["vercel", "render", "resend", "jspdf", "restful", "api", "hostinger"].some(item => name.toLowerCase().includes(item))) {
+  const logo = LOGOS[`../assets/logos/${slug}.svg`];
+  // Known special cases, and anything without a mark.
+  if (!logo || ["vercel", "render", "resend", "jspdf", "restful", "api", "hostinger"].some(item => name.toLowerCase().includes(item))) {
     return getFallbackSvg(name);
   }
 
-  // Next.js exception icon style handling
-  const deviconUrl = slug === "nextjs"
-    ? "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg"
-    : `https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${slug}/${slug}-${slug === "graphql" ? "plain" : "original"}.svg`;
-
   return (
     <img
-      src={deviconUrl}
+      loading="lazy"
+      src={logo}
       alt={`${name} icon`}
-      referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
       // Some marks are near black and would vanish on the dark background.
       className={`w-4 h-4 object-contain shrink-0 ${DARK_MARKS[slug] ?? ""}`}
     />

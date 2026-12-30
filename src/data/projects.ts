@@ -1,16 +1,4 @@
-import barangayTalambanPreview from "../assets/project-previews/barangay-talamban-case-management-system.svg";
-import farmDeskPreview from "../assets/project-previews/farm-desk.svg";
-import farmJournalPreview from "../assets/project-previews/farmjournal-web-app.svg";
-import jettLauDoneDealPreview from "../assets/project-previews/jett-lau-done-deal.webp";
-import katinginBikesHome from "../assets/project-previews/katingin-bikes-home.webp";
-import katinginBikesInventory from "../assets/project-previews/katingin-bikes-inventory.webp";
-import katinginBikesDetail from "../assets/project-previews/katingin-bikes-detail.webp";
-import katinginBikesFinancing from "../assets/project-previews/katingin-bikes-financing.webp";
-import katinginBikesAdmin from "../assets/project-previews/katingin-bikes-admin.webp";
-import f15Preview from "../assets/project-previews/f15-showcase.webp";
-import barkBuildingsPreview from "../assets/project-previews/bark-buildings.webp";
-import barkBuildingsSignIn from "../assets/project-previews/bark-buildings-sign-in.webp";
-import barkBuildingsPets from "../assets/project-previews/bark-buildings-pets.webp";
+import { shot, type Shot } from "./shots";
 
 export interface Project {
   slug: string;
@@ -21,7 +9,7 @@ export interface Project {
   liveUrl?: string;
   repoUrl?: string;
   tech: string[];
-  image: string;
+  image: Shot;
   /** object-position for the main (tall) image */
   imagePosition?: string;
   /** AI tools used while building the project, shown in the card's bottom-left tile */
@@ -35,7 +23,7 @@ export interface Project {
   /** Has a working demo that opens on this page */
   demo?: boolean;
   /** Extra screenshots, shown only in the marquee */
-  gallery?: string[];
+  gallery?: Shot[];
 }
 
 export const projects: Project[] = [
@@ -61,8 +49,8 @@ export const projects: Project[] = [
         "Bug fixes",
       ],
     },
-    image: barkBuildingsPreview,
-    gallery: [barkBuildingsPets, barkBuildingsSignIn],
+    image: shot("bark-buildings.webp", 1440),
+    gallery: [shot("bark-buildings-pets.webp", 1600), shot("bark-buildings-sign-in.webp", 1600)],
     imagePosition: "center",
   },
   {
@@ -76,11 +64,16 @@ export const projects: Project[] = [
     tech: ["React 19", "Node.js", "Express", "MongoDB", "Cloudinary", "Hostinger VPS"],
     aiTools: ["Claude", "Gemini", "Google AI Studio"],
     aiNote: "AI-assisted, site was live within 2 weeks",
-    image: katinginBikesHome,
+    image: shot("katingin-bikes-home.webp", 1600),
     imagePosition: "center",
     demo: true,
     result: "₱23.2M in sales value influenced",
-    gallery: [katinginBikesInventory, katinginBikesDetail, katinginBikesFinancing, katinginBikesAdmin],
+    gallery: [
+      shot("katingin-bikes-inventory.webp", 1600),
+      shot("katingin-bikes-detail.webp", 1600),
+      shot("katingin-bikes-financing.webp", 1600),
+      shot("katingin-bikes-admin.webp", 1406),
+    ],
   },
   {
     slug: "f15-showcase",
@@ -90,7 +83,7 @@ export const projects: Project[] = [
       "Scroll-driven 3D showcase of the F-15E fighter jet: airframe, performance figures, weapon loadouts, and launch and flare sequences.",
     liveUrl: "https://f15-showcase.vercel.app",
     tech: ["React", "Three.js", "React Three Fiber", "Tailwind CSS", "Motion", "Vite"],
-    image: f15Preview,
+    image: shot("f15-showcase.webp", 1440),
     imagePosition: "25% center",
   },
   {
@@ -104,7 +97,7 @@ export const projects: Project[] = [
     tech: ["React 19", "Vite", "Node.js", "Express", "MongoDB", "Cloudinary"],
     aiTools: ["Claude", "Gemini", "Google AI Studio"],
     aiNote: "AI-assisted, site was live within 2 weeks",
-    image: jettLauDoneDealPreview,
+    image: shot("jett-lau-done-deal.webp", 1024),
     imagePosition: "22% top",
   },
   {
@@ -116,7 +109,7 @@ export const projects: Project[] = [
     tech: ["Vue.js", "Node.js", "PostgreSQL", "Docker", "GitHub Actions"],
     aiTools: ["Cursor Composer", "Claude", "Grok", "v0 by Vercel"],
     aiNote: "AI-assisted, site was live in about 90 days",
-    image: barangayTalambanPreview,
+    image: shot("barangay-talamban-case-management-system.svg"),
   },
   {
     slug: "farm-desk",
@@ -127,7 +120,7 @@ export const projects: Project[] = [
     liveUrl: "https://desk.farmtri.ai",
     tech: ["Next.js 16", "Supabase", "TypeScript", "Tailwind CSS"],
     aiTools: ["Cursor Composer", "Claude", "Grok"],
-    image: farmDeskPreview,
+    image: shot("farm-desk.svg"),
     imagePosition: "left top",
   },
   {
@@ -139,6 +132,6 @@ export const projects: Project[] = [
     liveUrl: "https://journal.farmtri.ai/signup/",
     tech: ["Next.js 16", "Supabase", "TypeScript", "Tailwind CSS"],
     aiTools: ["Cursor Composer", "Claude", "Grok"],
-    image: farmJournalPreview,
+    image: shot("farmjournal-web-app.svg"),
   },
 ];

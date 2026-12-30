@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Only the peso sign, cut from the font's 19 KB latin-ext file, which nothing else here needs.
+   It is small enough to be built into the styles. */
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("./assets/fonts/bricolage-grotesque-peso.woff2") format("woff2-variations");
+  unicode-range: U+20B1;
+}
+
 @theme {
   --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;

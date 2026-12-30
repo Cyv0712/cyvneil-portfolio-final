@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { MoveHorizontal } from "lucide-react";
-import after from "../assets/project-previews/katingin-bikes-inventory.webp";
+import { shot } from "../data/shots";
+
+const after = shot("katingin-bikes-inventory.webp", 1600);
 
 const POSTS = [
   { x: 60, y: 50, tilt: -5, color: "#7d86a3" },
@@ -58,7 +60,10 @@ export default function BeforeAfter() {
       <div className="relative aspect-[4/3] overflow-hidden rounded-lg md:aspect-[1600/866]">
         <OldPosts />
         <img
-          src={after}
+          src={after.src}
+          srcSet={after.srcSet}
+          // Cropped to a squarer frame on phones, so it is drawn wider than the screen there.
+          sizes="(min-width: 768px) 90vw, 125vw"
           alt="The Katingin Bikes inventory page, with filters and a grid of bikes showing price, year and mileage"
           loading="lazy"
           decoding="async"

@@ -9,7 +9,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { loadedTo } from "../lib/loader";
-import { gsap, ScrollTrigger, stage } from "../lib/scroll";
+import { gsap, remeasure, ScrollTrigger, stage } from "../lib/scroll";
+import { createPace } from "./pace";
 import { formShape, gridShape, photoShape, textShape, warpShape, waveShape, type Shape } from "./shapes";
 import { createSystem } from "./system";
 
@@ -24,7 +25,7 @@ const vertexShader = /* glsl */ `
   attribute vec3 aColA;
   attribute vec3 aColB;
   attribute vec4 aRand;
-  uniform float uMix, uIntro, uTime, uDist, uSizeA, uSizeB, uDpr, uBurst, uReel, uWarp;
+  uniform float uMix, uIntro, uTime, uDist, uSizeA, uSizeB, uDpr, uGrain, uBurst, uReel, uWarp;
   uniform float uRing, uOpen, uSpin, uFall;
   uniform vec2 uViewport, uPointer;
   // Per shape: x = scroll offset, y = swings, z = flows (1 x, 2 z), w = waves
@@ -119,7 +120,7 @@ const vertexShader = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
     float size = mix(uSizeA, uSizeB, m) * (1.0 + burst * aRand.z) * mix(0.45, 1.0, loose);
-    gl_PointSize = min(size * uDpr * uDist / max(-mv.z, 1.0), 14.0 * uDpr);
+    gl_PointSize = min(size * uGrain * uDpr * uDist / max(-mv.z, 1.0), 14.0 * uDpr);
     vColor = mix(glow, mix(aColA, aColB, m), i);
   }
 `;
@@ -141,6 +142,10 @@ interface Stop {
   el: HTMLElement;
   make: () => Shape;
   shape?: Shape;
+  /** Its shape on the graphics card, sent once and then only pointed at. */
+  buffers: { position: BufferAttribute; color: BufferAttribute };
+  /** What it is drawn from is still downloading */
+  pending?: boolean;
   /** Document position, cached so frames never have to measure layout. */
   top: number;
 }
@@ -151,6 +156,8 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: "high-performance" });
   const dpr = Math.min(window.devicePixelRatio, maxDpr);
   renderer.setPixelRatio(dpr);
+  // Asking whether each shader compiled makes the page wait for the graphics card.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(FOV, 1, 1, 10000);
@@ -179,6 +186,8 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
       uSizeA: { value: 2 },
       uSizeB: { value: 3 },
       uDpr: { value: dpr },
+      // Makes up for particles that a slow device leaves out by drawing the rest bigger.
+      uGrain: { value: 1 },
       uBurst: { value: 1 },
       uReel: { value: 0 },
       uWarp: { value: 0 },
@@ -199,13 +208,26 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
   scene.add(points);
 
   const stageEl = document.querySelector<HTMLElement>("[data-stage]")!;
-  const { uIntro, uMix, uTime, uDist, uDpr, uViewport, uPointer, uOpacity } = u;
+  const { uIntro, uMix, uTime, uDist, uDpr, uGrain, uViewport, uPointer, uOpacity } = u;
   const system = createSystem(Math.round(count * 0.9), {
-    uIntro, uMix, uTime, uDist, uDpr, uViewport, uPointer, uOpacity,
+    uIntro, uMix, uTime, uDist, uDpr, uGrain, uViewport, uPointer, uOpacity,
   });
   scene.add(system.points);
+  const pace = createPace(({ resolution, particles }) => {
+    renderer.setPixelRatio(dpr * resolution);
+    u.uDpr.value = dpr * resolution;
+    u.uGrain.value = 1 / Math.sqrt(particles);
+    geometry.setDrawRange(0, Math.round(count * particles));
+    system.thin(particles);
+  });
+
+  // Never seen: three.js sends its buffers to the graphics card anyway, ahead of the scroll that needs them.
+  const courier = new Points(new BufferGeometry(), new ShaderMaterial({ visible: false }));
+  courier.frustumCulled = false;
+
   let stops: Stop[] = [];
-  let loaded = "";
+  /** Buffers outlive a rebuild, so a resize refills them instead of leaving old ones behind. */
+  const buffers: Stop["buffers"][] = [];
   let blank = false;
   let built = "";
   const pointer = new Vector2(1e5, 1e5);
@@ -214,7 +236,16 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
     pointer.set(event.clientX - canvas.clientWidth / 2, canvas.clientHeight / 2 - event.clientY);
   };
 
-  const shapeOf = (stop: Stop) => (stop.shape ??= stop.make());
+  const shapeOf = (stop: Stop) => {
+    if (!stop.shape) {
+      stop.shape = stop.make();
+      const { position, color } = stop.buffers;
+      position.array = stop.shape.positions;
+      color.array = stop.shape.colors;
+      position.needsUpdate = color.needsUpdate = true;
+    }
+    return stop.shape;
+  };
 
   // A pinned section reports where its spacer is, which is where it sits in the page.
   const measure = () => {
@@ -235,18 +266,12 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
       window.setTimeout(prepare, 300);
       return;
     }
-    const next = stops.find((stop) => !stop.shape);
+    const next = stops.find((stop) => !stop.shape && !stop.pending);
     if (!next) return;
     shapeOf(next);
+    courier.geometry.setAttribute("position", next.buffers.position);
+    courier.geometry.setAttribute("color", next.buffers.color);
     idle(prepare);
-  };
-
-  const load = (name: "position" | "aPosB", color: "aColA" | "aColB", shape: Shape) => {
-    for (const [key, data] of [[name, shape.positions], [color, shape.colors]] as const) {
-      const attribute = geometry.getAttribute(key) as BufferAttribute;
-      (attribute.array as Float32Array).set(data);
-      attribute.needsUpdate = true;
-    }
   };
 
   const place = (side: "A" | "B", stop: Stop, shape: Shape, scroll: number) => {
@@ -261,15 +286,13 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
   async function build() {
     const lines = [...stageEl.querySelectorAll<HTMLElement>("[data-particle-text]")];
     const photo = stageEl.querySelector<HTMLImageElement>("[data-particle-photo]")!;
-    const style = getComputedStyle(lines[0]);
-    await Promise.all([
-      // The text argument pulls in any extra subset a heading needs, such as the one with ₱.
-      document.fonts.load(
-        `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`,
-        [...document.querySelectorAll("[data-talk]")].map((el) => el.textContent).join(""),
-      ),
-      photo.decode(),
-    ]);
+    const fontOf = (el: Element) => {
+      const style = getComputedStyle(el);
+      return `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    };
+    // The name, and the text under it that decides where it sits. The photo arrives behind the opening.
+    await Promise.all([document.fonts.load(fontOf(lines[0])), document.fonts.load(fontOf(stageEl))]);
+    remeasure();
     loadedTo(85);
 
     const width = canvas.clientWidth;
@@ -296,11 +319,18 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
     const floors = nodes.map((node) => onStage(node.parentElement!).bottom);
     system.place(nodes.map(onStage), floors, width, height);
     const sections = [...document.querySelectorAll<HTMLElement>("[data-shape]")];
-    stops = [
+    const portrait = {
+      kind: "portrait",
+      el: stageEl,
+      top: 0,
+      make: () => photoShape(photo, fromStage(), width, height, count),
+      pending: true,
+    };
+    const plans: Omit<Stop, "buffers">[] = [
       // Both stay put: the first screen is pinned for as long as they are visible.
       { kind: "name", el: stageEl, top: 0, make: () => textShape(lines, fromStage(), width, height, count) },
-      { kind: "portrait", el: stageEl, top: 0, make: () => photoShape(photo, fromStage(), width, height, count) },
-      ...sections.map((el): Stop => {
+      portrait,
+      ...sections.map((el) => {
         const kind = el.dataset.shape!;
         const make = () => {
           if (kind === "grid") return gridShape(width, height, count);
@@ -317,13 +347,23 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
         return { kind, el, make, top: 0 };
       }),
     ];
-    // Both need the pinned first screen to be measured, so build them now.
+    stops = plans.map((plan, i) =>
+      Object.assign(plan, { buffers: (buffers[i] ??= { position: empty(), color: empty() }) }),
+    );
     shapeOf(stops[0]);
-    shapeOf(stops[1]);
     measure();
-    loaded = "";
     blank = false;
     idle(prepare);
+
+    const current = stops;
+    photo.decode().then(
+      () => {
+        portrait.pending = false;
+        if (stops === current) idle(prepare);
+      },
+      // Without the photo the name simply stays in its place.
+      () => {},
+    );
   }
 
   function render(time: number) {
@@ -355,17 +395,20 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
       return;
     }
     blank = false;
+    pace(performance.now());
 
-    const shapeA = shapeOf(a);
-    const shapeB = shapeOf(b);
-    const key = `${from}`;
-    if (loaded !== key) {
-      loaded = key;
-      load("position", "aColA", shapeA);
-      load("aPosB", "aColB", shapeB);
-      u.uSizeA.value = shapeA.pointSize;
-      u.uSizeB.value = shapeB.pointSize;
-    }
+    const drawnA = a.pending ? stops[0] : a;
+    const shapeA = shapeOf(drawnA);
+    // While none of it shows, a shape that isn't built yet can wait for prepare() instead of costing a frame.
+    const drawnB = b.pending || (!b.shape && mix === 0) ? drawnA : b;
+    const shapeB = shapeOf(drawnB);
+    // three.js only rebinds the ones that changed.
+    geometry.setAttribute("position", drawnA.buffers.position);
+    geometry.setAttribute("aColA", drawnA.buffers.color);
+    geometry.setAttribute("aPosB", drawnB.buffers.position);
+    geometry.setAttribute("aColB", drawnB.buffers.color);
+    u.uSizeA.value = shapeA.pointSize;
+    u.uSizeB.value = shapeB.pointSize;
     place("A", a, shapeA, scroll);
     place("B", b, shapeB, scroll);
     // Big bursts for the big moments, a gentler reshuffle between services.
@@ -392,10 +435,16 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
     timer = window.setTimeout(build, 200);
   });
 
+  const onLost = () => stage.onLost.forEach((listener) => listener(true));
+  const onRestored = () => stage.onLost.forEach((listener) => listener(false));
+
   return {
     async start() {
-      await build();
-      renderer.compile(scene, camera);
+      // The shaders compile in the background while the font arrives.
+      await Promise.all([build(), renderer.compileAsync(scene, camera)]);
+      scene.add(courier);
+      canvas.addEventListener("webglcontextlost", onLost);
+      canvas.addEventListener("webglcontextrestored", onRestored);
       gsap.ticker.add(render);
       ScrollTrigger.addEventListener("refresh", measure);
       observer.observe(canvas);
@@ -409,7 +458,11 @@ export function createScene(canvas: HTMLCanvasElement, count: number, maxDpr: nu
       window.removeEventListener("pointermove", onPointer);
       gsap.ticker.remove(render);
       ScrollTrigger.removeEventListener("refresh", measure);
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
       stops = [];
+      courier.geometry.dispose();
+      courier.material.dispose();
       geometry.dispose();
       material.dispose();
       system.dispose();

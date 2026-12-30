@@ -3,7 +3,7 @@ import SystemDiagram, { tellStory } from "../components/SystemDiagram";
 import portrait from "../assets/portrait/portrait.webp";
 import { site } from "../data/site";
 import { closeRing, dismissLoader, removeLoader } from "../lib/loader";
-import { anchors, gsap, SplitText, stage, useGSAP } from "../lib/scroll";
+import { anchors, gsap, openingOver, SplitText, stage, useGSAP } from "../lib/scroll";
 import { tier } from "../lib/tier";
 
 const animated = tier !== "static";
@@ -42,6 +42,7 @@ export default function IntroSection() {
           onComplete: () => {
             removeLoader();
             story.play();
+            openingOver();
           },
         })
         .add(closeRing())
@@ -65,8 +66,13 @@ export default function IntroSection() {
       };
       // Five seconds from the start of the visit, so a slow connection isn't made to wait twice.
       // A tab opened in the background only starts counting once someone looks at it.
+      // Once the particles are here and only need putting together, a slow device gets a little longer.
+      const giveUp = () => {
+        if (stage.arrived) limit = window.setTimeout(showPlain, 1500);
+        else showPlain();
+      };
       const startLimit = () => {
-        if (!document.hidden) limit ||= window.setTimeout(showPlain, Math.max(1500, 5000 - performance.now()));
+        if (!document.hidden) limit ||= window.setTimeout(giveUp, Math.max(1500, 5000 - performance.now()));
       };
       startLimit();
       document.addEventListener("visibilitychange", startLimit);
@@ -79,6 +85,7 @@ export default function IntroSection() {
           gsap.to(stage, { arrive: 1, duration: 0.5 });
           gsap.to("h1", { opacity: 0, duration: 0.5 });
           gsap.to(system, { opacity: 1, duration: 0.5, onComplete: () => void story.play() });
+          openingOver();
         } else {
           opening.play();
         }
@@ -86,10 +93,24 @@ export default function IntroSection() {
       // Building the scene blocks the page for a moment. Starting a beat later keeps that out of the animation.
       const start = gsap.delayedCall(0.1, play).pause();
       // On a fast connection it also waits until 1.2s into the visit, or the loader would be gone before it's seen.
-      const onReady = () => void start.delay(Math.max(0.1, 1.2 - performance.now() / 1000)).restart(true);
+      const onReady = () => {
+        window.clearTimeout(limit);
+        start.delay(Math.max(0.1, 1.2 - performance.now() / 1000)).restart(true);
+      };
       if (stage.ready) onReady();
       else stage.onReady.add(onReady);
-      stage.onFail.add(showPlain);
+      const onFail = () => {
+        showPlain();
+        openingOver();
+      };
+      stage.onFail.add(onFail);
+      // A phone short of memory can take the particles away. The words they spelled have to come back.
+      const onLost = (lost: boolean) => {
+        if (lost && !plain) opening.progress(1);
+        gsap.to("h1", { opacity: lost ? 1 : 0, duration: 0.3, overwrite: true });
+        gsap.to(system, { opacity: lost ? 0 : 1, duration: 0.3, overwrite: true });
+      };
+      stage.onLost.add(onLost);
 
       // Any input hurries it along.
       const skip = () => {
@@ -110,7 +131,8 @@ export default function IntroSection() {
         window.clearTimeout(limit);
         document.removeEventListener("visibilitychange", startLimit);
         stage.onReady.delete(onReady);
-        stage.onFail.delete(showPlain);
+        stage.onFail.delete(onFail);
+        stage.onLost.delete(onLost);
         events.forEach((e) => window.removeEventListener(e, skip));
         window.removeEventListener("scroll", onScroll);
       };
@@ -217,6 +239,8 @@ export default function IntroSection() {
         <div className="relative min-h-0 flex-1 md:h-[88svh]">
           <img
             data-particle-photo
+            // It only shows after some scrolling, so it lets the opening download first.
+            fetchPriority="low"
             src={portrait}
             alt={`${site.fullName} in a graduation gown`}
             width={896}

@@ -3,7 +3,7 @@ import { ArrowUpRight, Github } from "lucide-react";
 import TechLogo from "../components/TechLogo";
 import TryDemoButton from "../demo/TryDemoButton";
 import { projects, type Project } from "../data/projects";
-import { gsap, scrollToY, ScrollTrigger, stage, useGSAP } from "../lib/scroll";
+import { gsap, opened, scrollToY, ScrollTrigger, stage, useGSAP } from "../lib/scroll";
 import { tier } from "../lib/tier";
 
 const REEL_QUERY = "(min-width: 1024px)";
@@ -20,14 +20,43 @@ function useReel() {
   return tier === "full" && wide;
 }
 
-function Spread({ project, reel }: { project: Project; reel: boolean }) {
+/** True once the opening is over and the connection is free for screenshots. */
+function useOpened() {
+  const [done, setDone] = useState(false);
+  useEffect(() => void opened.then(() => setDone(true)), []);
+  return done;
+}
+
+function Spread({ project, reel, eager }: { project: Project; reel: boolean; eager: boolean }) {
   const shots = [project.image, ...(project.gallery ?? [])];
+  const [chosen, setChosen] = useState(0);
   const [shot, setShot] = useState(0);
+  const latest = useRef(0);
+  const sizes = reel ? "65vw" : "(min-width: 890px) 800px, 94vw";
+
+  const fetchShot = (i: number) => {
+    const img = new Image();
+    img.sizes = sizes;
+    img.srcset = shots[i].srcSet ?? "";
+    img.src = shots[i].src;
+    return img.decode();
+  };
+  // The one on show stays until the next has arrived, as each is fitted to the frame in its own way.
+  const choose = async (i: number) => {
+    setChosen(i);
+    latest.current = i;
+    await fetchShot(i).catch(() => {});
+    if (latest.current === i) setShot(i);
+  };
+
   const screenshot = (
     <img
-      src={shots[shot]}
+      data-shot
+      src={shots[shot].src}
+      srcSet={shots[shot].srcSet}
+      sizes={sizes}
       alt=""
-      loading={reel ? "eager" : "lazy"}
+      loading={eager ? "eager" : "lazy"}
       decoding="async"
       className={`w-full rounded-lg ${shot === 0 ? "object-cover" : "bg-deep object-contain"} shadow-[0_40px_120px_-20px_rgb(79_224_198/0.35)] ${
         reel ? "aspect-[16/10] max-h-[72svh]" : "aspect-video"
@@ -119,16 +148,17 @@ function Spread({ project, reel }: { project: Project; reel: boolean }) {
           )}
           {shots.length > 1 && (
             <div className="mt-3 flex gap-2">
-              {shots.map((src, i) => (
+              {shots.map(({ thumb }, i) => (
                 <button
-                  key={src}
+                  key={thumb}
                   type="button"
-                  onClick={() => setShot(i)}
+                  onPointerEnter={() => void fetchShot(i).catch(() => {})}
+                  onClick={() => void choose(i)}
                   aria-label={`Show ${project.title} screenshot ${i + 1}`}
-                  aria-pressed={i === shot}
+                  aria-pressed={i === chosen}
                   className="h-11 w-full max-w-24 cursor-pointer overflow-hidden rounded opacity-45 transition-opacity aria-pressed:opacity-100 aria-pressed:outline-2 aria-pressed:outline-mango md:h-14"
                 >
-                  <img src={src} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
+                  <img src={thumb} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
                 </button>
               ))}
             </div>
@@ -141,6 +171,7 @@ function Spread({ project, reel }: { project: Project; reel: boolean }) {
 
 export default function ProjectsSection() {
   const reel = useReel();
+  const eager = useOpened() && reel;
   const root = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const goTo = useRef<(panel: HTMLElement) => void>(() => {});
@@ -202,13 +233,18 @@ export default function ProjectsSection() {
           .to(shot, { rotationY: 30, scale: 0.85, duration: 1, ease: "power1.in" }, 1);
       });
 
-      // Decode the screenshots before the reel reaches them, to avoid a hitch.
-      spreads.forEach((spread) => void spread.querySelector("img")?.decode().catch(() => {}));
       ScrollTrigger.sort();
       ScrollTrigger.refresh();
     },
     { scope: root, dependencies: [reel], revertOnUpdate: true },
   );
+
+  // Fetch and decode the screenshots before the reel reaches them, to avoid a hitch.
+  useEffect(() => {
+    if (!eager) return;
+    const shots = root.current!.querySelectorAll<HTMLImageElement>("[data-shot]");
+    shots.forEach((img) => void img.decode().catch(() => {}));
+  }, [eager]);
 
   return (
     <section
@@ -236,7 +272,7 @@ export default function ProjectsSection() {
           </ul>
         </header>
         {projects.map((project) => (
-          <Spread key={project.slug} project={project} reel={reel} />
+          <Spread key={project.slug} project={project} reel={reel} eager={eager} />
         ))}
       </div>
     </section>
